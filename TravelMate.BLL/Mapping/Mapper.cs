@@ -16,10 +16,11 @@ public static class Mapper
         new(x.Id, x.UserId, x.Destination, x.Date, x.Capacity, x.Booked);
     public static TourBookingDto ToDto(this TourBooking x) =>
         new(x.Id, x.UserId, x.TourId);
-    public static TravelRequestDto ToDto(this TravelRequest x) =>
-        new(x.Id, x.UserId, x.Destination, x.Date, x.MaxMembers, x.Members);
-    public static TravelProposalDto ToDto(this TravelProposal x) =>
-        new(x.Id, x.UserId, x.TravelRequestId, x.Message, x.Status);
+    public static TravelRequestDto ToDto(this TravelRequest x, Guid? travelGroupId = null) =>
+        new(x.Id, x.UserId, x.Destination, x.Date, x.MaxMembers, x.Members,
+            x.EndDate, x.Budget, x.Description, x.Status, travelGroupId, x.CreatedAt);
+    public static TravelProposalDto ToDto(this TravelProposal x, Guid? travelGroupId = null) =>
+        new(x.Id, x.UserId, x.TravelRequestId, x.Message, x.Status, x.CreatedAt, x.RespondedAt, travelGroupId);
     public static User ToModel(this Credentials dto) =>
         new() { Email = dto.Email.Trim().ToLowerInvariant() };
 }
