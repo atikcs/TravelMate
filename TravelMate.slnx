@@ -1,0 +1,5 @@
+<Solution>
+  <Project Path="TravelMate.csproj" />
+  <Project Path="TravelMate.DAL/TravelMate.DAL.csproj" />
+  <Project Path="TravelMate.BLL/TravelMate.BLL.csproj" />
+</Solution>

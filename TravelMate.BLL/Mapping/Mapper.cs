@@ -1,0 +1,25 @@
+using TravelMate.BLL.DTOs;
+using TravelMate.DAL.Model;
+namespace TravelMate.BLL.Mapping;
+
+public static class Mapper
+{
+    public static UserDto ToDto(this User x) =>
+        new(x.Id, x.Email, x.Role);
+    public static TravelPreferenceDto ToDto(this TravelPreference x) =>
+        new(x.Id, x.UserId, x.Destination);
+    public static ScheduleDto ToDto(this Schedule x) =>
+        new(x.Id, x.UserId, x.Mode, x.Origin, x.Destination, x.Date, x.Seats);
+    public static TransportBookingDto ToDto(this TransportBooking x) =>
+        new(x.Id, x.UserId, x.ScheduleId, x.Seat);
+    public static TourDto ToDto(this Tour x) =>
+        new(x.Id, x.UserId, x.Destination, x.Date, x.Capacity, x.Booked);
+    public static TourBookingDto ToDto(this TourBooking x) =>
+        new(x.Id, x.UserId, x.TourId);
+    public static TravelRequestDto ToDto(this TravelRequest x) =>
+        new(x.Id, x.UserId, x.Destination, x.Date, x.MaxMembers, x.Members);
+    public static TravelProposalDto ToDto(this TravelProposal x) =>
+        new(x.Id, x.UserId, x.TravelRequestId, x.Message, x.Status);
+    public static User ToModel(this Credentials dto) =>
+        new() { Email = dto.Email.Trim().ToLowerInvariant() };
+}
