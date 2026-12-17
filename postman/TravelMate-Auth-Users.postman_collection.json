@@ -1,0 +1,401 @@
+{
+  "info": {
+    "name": "TravelMate Auth & Users",
+    "description": "Covers the 12 Authentication and User Management endpoints. Run the requests in order in Development (the forgot-password request returns resetToken in Development only). Register generates a fresh email and password per run.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "https://localhost:7186" },
+    { "key": "accessToken", "value": "" },
+    { "key": "refreshToken", "value": "" },
+    { "key": "userId", "value": "" },
+    { "key": "resetToken", "value": "" },
+    { "key": "userEmail", "value": "" },
+    { "key": "userPassword", "value": "" },
+    { "key": "newPassword", "value": "" },
+    { "key": "changedPassword", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "1. Register",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const stamp = Date.now();",
+              "pm.collectionVariables.set(\"userEmail\", `traveler_${stamp}@example.test`);",
+              "pm.collectionVariables.set(\"userPassword\", pm.variables.replaceIn(\"{{$guid}}\"));"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status is 201\", () => pm.response.to.have.status(201));",
+              "if (pm.response.code === 201) {",
+              "  const data = pm.response.json();",
+              "  pm.test(\"Returns tokens, Traveler role, and no passwordHash\", () => {",
+              "    pm.expect(data.accessToken).to.be.a(\"string\");",
+              "    pm.expect(data.refreshToken).to.be.a(\"string\");",
+              "    pm.expect(data.user.roles).to.include(\"Traveler\");",
+              "    pm.expect(JSON.stringify(data)).to.not.include(\"passwordHash\");",
+              "  });",
+              "  pm.collectionVariables.set(\"accessToken\", data.accessToken);",
+              "  pm.collectionVariables.set(\"refreshToken\", data.refreshToken);",
+              "  pm.collectionVariables.set(\"userId\", data.user.id);",
+              "}"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": "{{baseUrl}}/api/auth/register",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"fullName\": \"TravelMate Traveler\",\n  \"email\": \"{{userEmail}}\",\n  \"password\": \"{{userPassword}}\",\n  \"phoneNumber\": \"+8801700000000\"\n}"
+        }
+      }
+    },
+    {
+      "name": "2. Login",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+              "if (pm.response.code === 200) {",
+              "  const data = pm.response.json();",
+              "  pm.test(\"Login returns access and refresh tokens\", () => {",
+              "    pm.expect(data.accessToken).to.be.a(\"string\");",
+              "    pm.expect(data.refreshToken).to.be.a(\"string\");",
+              "    pm.expect(data.user.roles).to.include(\"Traveler\");",
+              "  });",
+              "  pm.collectionVariables.set(\"accessToken\", data.accessToken);",
+              "  pm.collectionVariables.set(\"refreshToken\", data.refreshToken);",
+              "  pm.collectionVariables.set(\"userId\", data.user.id);",
+              "}"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": "{{baseUrl}}/api/auth/login",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"{{userEmail}}\",\n  \"password\": \"{{userPassword}}\"\n}"
+        }
+      }
+    },
+    {
+      "name": "3. Refresh Token",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+              "if (pm.response.code === 200) {",
+              "  const data = pm.response.json();",
+              "  pm.test(\"Token pair is rotated\", () => {",
+              "    pm.expect(data.accessToken).to.be.a(\"string\");",
+              "    pm.expect(data.refreshToken).to.be.a(\"string\");",
+              "  });",
+              "  pm.collectionVariables.set(\"accessToken\", data.accessToken);",
+              "  pm.collectionVariables.set(\"refreshToken\", data.refreshToken);",
+              "}"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": "{{baseUrl}}/api/auth/refresh-token",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"refreshToken\": \"{{refreshToken}}\"\n}"
+        }
+      }
+    },
+    {
+      "name": "4. Logout",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+              "if (pm.response.code === 200) {",
+              "  const data = pm.response.json();",
+              "  pm.test(\"Confirmation message returned\", () => pm.expect(data.message).to.be.a(\"string\"));",
+              "}"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": "{{baseUrl}}/api/auth/logout",
+        "auth": {
+          "type": "bearer",
+          "bearer": [{ "key": "token", "value": "{{accessToken}}", "type": "string" }]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"refreshToken\": \"{{refreshToken}}\"\n}"
+        }
+      }
+    },
+    {
+      "name": "5. Forgot Password",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+              "const data = pm.response.json();",
+              "pm.test(\"Generic message returned\", () => pm.expect(data.message).to.be.a(\"string\"));",
+              "if (data.resetToken) pm.collectionVariables.set(\"resetToken\", data.resetToken);",
+              "pm.collectionVariables.set(\"newPassword\", pm.variables.replaceIn(\"{{$guid}}\"));",
+              "pm.collectionVariables.set(\"changedPassword\", pm.variables.replaceIn(\"{{$guid}}\"));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": "{{baseUrl}}/api/auth/forgot-password",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"{{userEmail}}\"\n}"
+        }
+      }
+    },
+    {
+      "name": "6. Reset Password",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": "{{baseUrl}}/api/auth/reset-password",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"{{userEmail}}\",\n  \"token\": \"{{resetToken}}\",\n  \"newPassword\": \"{{newPassword}}\",\n  \"confirmPassword\": \"{{newPassword}}\"\n}"
+        }
+      }
+    },
+    {
+      "name": "7. Get My Profile",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+              "if (pm.response.code === 200) {",
+              "  const data = pm.response.json();",
+              "  pm.test(\"Profile has no passwordHash\", () => {",
+              "    pm.expect(data.email).to.be.a(\"string\");",
+              "    pm.expect(data.roles).to.include(\"Traveler\");",
+              "    pm.expect(JSON.stringify(data)).to.not.include(\"passwordHash\");",
+              "  });",
+              "  pm.collectionVariables.set(\"userId\", data.id);",
+              "}"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/users/me",
+        "auth": {
+          "type": "bearer",
+          "bearer": [{ "key": "token", "value": "{{accessToken}}", "type": "string" }]
+        }
+      }
+    },
+    {
+      "name": "8. Update My Profile",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+              "if (pm.response.code === 200) {",
+              "  const data = pm.response.json();",
+              "  pm.test(\"Editable fields updated\", () => {",
+              "    pm.expect(data.fullName).to.eql(\"TravelMate Updated Traveler\");",
+              "    pm.expect(data.phoneNumber).to.eql(\"+8801711111111\");",
+              "  });",
+              "}"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "PUT",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": "{{baseUrl}}/api/users/me",
+        "auth": {
+          "type": "bearer",
+          "bearer": [{ "key": "token", "value": "{{accessToken}}", "type": "string" }]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"fullName\": \"TravelMate Updated Traveler\",\n  \"phoneNumber\": \"+8801711111111\",\n  \"profileImageUrl\": \"https://example.test/avatar.png\"\n}"
+        }
+      }
+    },
+    {
+      "name": "9. Change My Password",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "PUT",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": "{{baseUrl}}/api/users/me/password",
+        "auth": {
+          "type": "bearer",
+          "bearer": [{ "key": "token", "value": "{{accessToken}}", "type": "string" }]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"currentPassword\": \"{{newPassword}}\",\n  \"newPassword\": \"{{changedPassword}}\",\n  \"confirmPassword\": \"{{changedPassword}}\"\n}"
+        }
+      }
+    },
+    {
+      "name": "10. Get User By Id",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+              "if (pm.response.code === 200) {",
+              "  const data = pm.response.json();",
+              "  pm.test(\"Returns profile without passwordHash\", () => {",
+              "    pm.expect(data.id).to.eql(pm.collectionVariables.get(\"userId\"));",
+              "    pm.expect(JSON.stringify(data)).to.not.include(\"passwordHash\");",
+              "  });",
+              "}"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/users/{{userId}}",
+        "auth": {
+          "type": "bearer",
+          "bearer": [{ "key": "token", "value": "{{accessToken}}", "type": "string" }]
+        }
+      }
+    },
+    {
+      "name": "11. Get Travel Preferences",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+              "if (pm.response.code === 200) {",
+              "  const data = pm.response.json();",
+              "  pm.test(\"Preferences DTO returned\", () => {",
+              "    pm.expect(data).to.have.property(\"preferredSeatType\");",
+              "    pm.expect(data).to.have.property(\"receivePromotions\");",
+              "  });",
+              "}"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/users/me/travel-preferences",
+        "auth": {
+          "type": "bearer",
+          "bearer": [{ "key": "token", "value": "{{accessToken}}", "type": "string" }]
+        }
+      }
+    },
+    {
+      "name": "12. Update Travel Preferences",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+              "if (pm.response.code === 200) {",
+              "  const data = pm.response.json();",
+              "  pm.test(\"Preferences saved\", () => {",
+              "    pm.expect(data.preferredSeatType).to.eql(\"Window\");",
+              "    pm.expect(data.receivePromotions).to.eql(true);",
+              "  });",
+              "}"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "PUT",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": "{{baseUrl}}/api/users/me/travel-preferences",
+        "auth": {
+          "type": "bearer",
+          "bearer": [{ "key": "token", "value": "{{accessToken}}", "type": "string" }]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"preferredSeatType\": \"Window\",\n  \"preferredBusType\": \"AC\",\n  \"budgetRange\": \"MidRange\",\n  \"travelStyle\": \"Solo\",\n  \"preferredDepartureTime\": \"Morning\",\n  \"receivePromotions\": true,\n  \"destination\": \"Sylhet\"\n}"
+        }
+      }
+    }
+  ]
+}
