@@ -1,6 +1,5 @@
 using TravelMate.BLL;
 using TravelMate.BLL.DTOs;
-using TravelMate.BLL.Security;
 using TravelMate.BLL.Services;
 using TravelMate.DAL.Repositories;
 using TravelMate.Extensions;
@@ -11,6 +10,22 @@ builder.Services.AddSwaggerWithJwt();
 builder.Services.AddBusinessLogic(builder.Configuration.GetConnectionString("DefaultConnection")!);
 builder.Services.AddSharedJwtAuthentication(builder.Configuration);
 
+var configuredOrigins = builder.Configuration["Cors:AllowedOrigins"];
+var allowedOrigins = string.IsNullOrWhiteSpace(configuredOrigins)
+    ? new[] { "http://localhost:3000", "http://127.0.0.1:3000" }
+    : configuredOrigins.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+
+builder.Services.AddCors(options =>
+{
+    options.AddPolicy("Frontend", policy =>
+    {
+        policy.WithOrigins(allowedOrigins)
+            .AllowAnyHeader()
+            .AllowAnyMethod()
+            .AllowCredentials();
+    });
+});
+
 var app = builder.Build();
 
 if (app.Environment.IsDevelopment())
@@ -19,7 +34,12 @@ if (app.Environment.IsDevelopment())
     app.UseSwaggerUI();
 }
 
-app.UseHttpsRedirection();
+if (!app.Configuration.GetValue<bool>("DisableHttpsRedirection"))
+{
+    app.UseHttpsRedirection();
+}
+
+app.UseCors("Frontend");
 app.UseAuthentication();
 app.UseAuthorization();
 app.Use(async (context, next) =>
@@ -37,17 +57,13 @@ app.Use(async (context, next) =>
     }
 });
 app.MapControllers();
+
+await DemoDataSeeder.InitializeAsync(app);
+
 if (app.Environment.IsDevelopment() && builder.Configuration["SeedDemo"] == "true")
 {
-    var password = app.Configuration["Demo:Password"] ?? throw new InvalidOperationException("Set Demo:Password first.");
-    if (password.Length < 12) throw new InvalidOperationException("Use at least 12 characters.");
-    using var scope = app.Services.CreateScope();
-    var service = scope.ServiceProvider.GetRequiredService<IAuthService>();
-    var account = new RegisterRequest("Demo Operator", "operator@example.test", password);
-    try { await service.RegisterAsync(account, AppRoles.TransportOperator); }
-    catch (ServiceError error) when (error.Status == 409) { /* Verify the existing account below */ }
-    await service.LoginAsync(new LoginRequest(account.Email, account.Password));
-    Console.WriteLine("Demo operator ready.");
+    Console.WriteLine("Demo operator and sample data ready.");
     return;
 }
+
 app.Run();
