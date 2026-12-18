@@ -1,0 +1,227 @@
+/* ==========================================================================
+   Profile page — account masthead and settings cards
+   ========================================================================== */
+
+.profile-content {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(1.4rem, 3vw, 2.25rem);
+}
+
+.profile-hero.surface {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: clamp(1rem, 2.3vw, 1.75rem);
+  padding: clamp(1.25rem, 2.8vw, 2.1rem);
+  border-radius: var(--radius-xl);
+  background:
+    radial-gradient(34rem 16rem at 100% 0%, rgba(242, 184, 75, 0.18), transparent 70%),
+    var(--surface);
+  overflow: hidden;
+}
+
+.profile-hero .profile-hero-avatar {
+  --avatar-size: clamp(4.6rem, 3.6rem + 3vw, 6rem);
+  box-shadow:
+    0 0 0 4px var(--surface),
+    0 0 0 5.5px var(--line-strong),
+    var(--shadow-sm);
+}
+
+.profile-hero-copy {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.35rem;
+  min-width: 0;
+}
+
+.profile-hero-name {
+  overflow-wrap: anywhere;
+}
+
+.profile-hero-email {
+  font-size: 0.95rem;
+  line-height: 1.5;
+  color: var(--ink-muted);
+  overflow-wrap: anywhere;
+}
+
+.profile-hero-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-top: 0.2rem;
+}
+
+.profile-hero-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin-top: 0.15rem;
+  font-size: 0.84rem;
+  font-weight: 600;
+  line-height: 1.45;
+  color: var(--ink-soft);
+}
+
+.profile-hero-meta > svg {
+  flex: none;
+  color: var(--terracotta-deep);
+}
+
+.profile-hero-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+}
+
+/* Settings grid ---------------------------------------------------------- */
+
+.profile-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+  gap: clamp(1.25rem, 2.4vw, 2rem);
+  align-items: start;
+}
+
+.profile-card.surface {
+  min-width: 0;
+  padding: clamp(1.25rem, 2.4vw, 1.9rem);
+  border-radius: var(--radius-xl);
+}
+
+.profile-card-head {
+  margin-bottom: 1.25rem;
+  padding-bottom: 1rem;
+  border-bottom: 1px solid var(--line);
+}
+
+.profile-card-head .eyebrow {
+  margin-bottom: 0.5rem;
+}
+
+.profile-card-title {
+  font-family: var(--font-display);
+  font-size: clamp(1.45rem, 1.28rem + 0.65vw, 1.85rem);
+  font-weight: 600;
+  line-height: 1.12;
+  letter-spacing: -0.02em;
+  color: var(--ink);
+}
+
+.profile-card-desc {
+  margin-top: 0.4rem;
+  font-size: 0.93rem;
+  line-height: 1.55;
+  color: var(--ink-muted);
+}
+
+.profile-form {
+  display: flex;
+  flex-direction: column;
+  gap: 1.15rem;
+}
+
+.profile-form .form-actions {
+  margin-top: 0;
+}
+
+.profile-checkbox-title {
+  display: block;
+  padding-top: 0;
+  font-weight: 750;
+  line-height: 1.4;
+  color: var(--ink);
+}
+
+.profile-checkbox-hint {
+  display: block;
+  padding-top: 0;
+  margin-top: 0.1rem;
+  font-weight: 500;
+}
+
+/* Loading skeletons ------------------------------------------------------ */
+
+.profile-loading {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(1.4rem, 3vw, 2.25rem);
+}
+
+.profile-hero.surface.profile-skeleton-hero {
+  grid-template-columns: auto minmax(0, 1fr);
+  margin-bottom: 0;
+}
+
+.profile-skeleton-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  min-width: 0;
+}
+
+.profile-skeleton-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+}
+
+.profile-skeleton-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 0.8rem;
+  margin-top: 0.35rem;
+}
+
+.profile-skeleton-fields .skeleton,
+.profile-skeleton-button {
+  border-radius: var(--radius-sm);
+}
+
+/* Responsive ------------------------------------------------------------- */
+
+@media (max-width: 960px) {
+  .profile-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 760px) {
+  .profile-hero.surface {
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: start;
+  }
+
+  .profile-hero-actions {
+    grid-column: 1 / -1;
+  }
+
+  .profile-hero-actions .btn {
+    width: 100%;
+  }
+}
+
+@media (max-width: 560px) {
+  .profile-hero.surface {
+    gap: 0.9rem 1rem;
+    padding: 1.15rem;
+    border-radius: var(--radius-lg);
+  }
+
+  .profile-hero .profile-hero-avatar {
+    --avatar-size: 4.2rem;
+  }
+
+  .profile-card.surface {
+    padding: 1.15rem;
+    border-radius: var(--radius-lg);
+  }
+
+  .profile-card-head {
+    margin-bottom: 1rem;
+    padding-bottom: 0.85rem;
+  }
+}
