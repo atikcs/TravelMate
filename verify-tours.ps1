@@ -228,11 +228,11 @@ try {
     Write-Host "Registering fresh traveler..."
     $email = "verify" + [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds() + [guid]::NewGuid().ToString("N").Substring(0, 8) + "@example.test"
     $guestPass = "Verify!" + [guid]::NewGuid().ToString("N")
-    $null = Invoke-JsonPost -Uri "$base/api/auth/register" -Body @{ email = $email; password = $guestPass }
+    $null = Invoke-JsonPost -Uri "$base/api/auth/register" -Body @{ fullName = "Verify Traveler"; email = $email; password = $guestPass }
     $loginResult = Invoke-JsonPost -Uri "$base/api/auth/login" -Body @{ email = $email; password = $guestPass }
-    $guestToken = [string]$loginResult.token
+    $guestToken = [string]$loginResult.accessToken
     if ([string]::IsNullOrWhiteSpace($guestToken)) {
-        throw "Login response did not contain a token."
+        throw "Login response did not contain an accessToken."
     }
 
     $envObject = [ordered]@{

@@ -31,7 +31,7 @@
         ],
         "body": {
           "mode": "raw",
-          "raw": "{\n  \"email\": \"{{email}}\",\n  \"password\": \"{{pass}}\"\n}"
+          "raw": "{\n  \"fullName\": \"Guest Traveler\",\n  \"email\": \"{{email}}\",\n  \"password\": \"{{pass}}\"\n}"
         }
       },
       "event": [
@@ -51,7 +51,7 @@
           "script": {
             "type": "text/javascript",
             "exec": [
-              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
               "pm.test(\"Business rule\", () => { pm.expect(pm.response.json()).not.to.have.property(\"passwordHash\"); });"
             ]
           }
@@ -71,7 +71,7 @@
         ],
         "body": {
           "mode": "raw",
-          "raw": "{\n  \"email\": \"{{email}}\",\n  \"password\": \"{{pass}}\"\n}"
+          "raw": "{\n  \"fullName\": \"Guest Traveler\",\n  \"email\": \"{{email}}\",\n  \"password\": \"{{pass}}\"\n}"
         }
       },
       "event": [
@@ -128,7 +128,7 @@
             "type": "text/javascript",
             "exec": [
               "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
-              "if(pm.response.code === 200) pm.collectionVariables.set(\"guest\", pm.response.json().token);"
+              "if(pm.response.code === 200) pm.collectionVariables.set(\"guest\", pm.response.json().accessToken);"
             ]
           }
         }
@@ -157,7 +157,7 @@
             "type": "text/javascript",
             "exec": [
               "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
-              "if(pm.response.code === 200) pm.collectionVariables.set(\"owner\", pm.response.json().token);"
+              "if(pm.response.code === 200) pm.collectionVariables.set(\"owner\", pm.response.json().accessToken);"
             ]
           }
         }
@@ -874,7 +874,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
-                  "if (pm.response.code === 200) pm.collectionVariables.set(\"adminToken\", pm.response.json().token);"
+                  "if (pm.response.code === 200) pm.collectionVariables.set(\"adminToken\", pm.response.json().accessToken);"
                 ]
               }
             }
