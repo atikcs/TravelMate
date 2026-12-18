@@ -51,17 +51,23 @@ if (app.Environment.IsDevelopment() && builder.Configuration["SeedDemo"] == "tru
     if (password.Length < 12) throw new InvalidOperationException("Use at least 12 characters.");
     using var scope = app.Services.CreateScope();
     var service = scope.ServiceProvider.GetRequiredService<IUserService>();
-    var account = new TravelMate.BLL.DTOs.Credentials("operator@example.test", password);
-    try { await service.Register(account); }
-    catch (ConflictException) { /* Verify the existing account below */ }
-    var user = await service.Login(account);
     var repo = scope.ServiceProvider.GetRequiredService<IRepository<TravelMate.DAL.Model.User>>();
+    var account = new TravelMate.BLL.DTOs.Credentials("operator@example.test", password);
+    if (await repo.Get(x => x.Email == account.Email) == null)
+    {
+        try { await service.Register(account); }
+        catch (ConflictException) { scope.ServiceProvider.GetRequiredService<TravelMate.DAL.EF.AppDbContext>().ChangeTracker.Clear(); }
+    }
+    var user = await service.Login(account);
     var item = await repo.Get(x => x.Id == user.Id);
     item!.Role = "Operator";
     await repo.Save();
     var adminAccount = new TravelMate.BLL.DTOs.Credentials("admin@example.test", password);
-    try { await service.Register(adminAccount); }
-    catch (ConflictException) { }
+    if (await repo.Get(x => x.Email == adminAccount.Email) == null)
+    {
+        try { await service.Register(adminAccount); }
+        catch (ConflictException) { scope.ServiceProvider.GetRequiredService<TravelMate.DAL.EF.AppDbContext>().ChangeTracker.Clear(); }
+    }
     var admin = await service.Login(adminAccount);
     var adminItem = await repo.Get(x => x.Id == admin.Id);
     adminItem!.Role = "Admin";

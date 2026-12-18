@@ -119,6 +119,12 @@ try {
         throw "npx was not found on PATH. Install Node.js (which includes npm and npx) and reopen the terminal."
     }
 
+    $runningTravelMate = @(Get-Process -Name TravelMate -ErrorAction SilentlyContinue)
+    if ($runningTravelMate.Count -gt 0) {
+        $runningIds = ($runningTravelMate | ForEach-Object { $_.Id }) -join ", "
+        throw "TravelMate is already running (PID $runningIds). Stop it before running verify-tours.ps1 so the build can replace the DLLs."
+    }
+
     $tempRoot = Join-Path ([IO.Path]::GetTempPath()) ("travelmate-verify-" + [guid]::NewGuid().ToString("N"))
     New-Item -ItemType Directory -Path $tempRoot -Force | Out-Null
     $script:tempRoot = $tempRoot
