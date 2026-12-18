@@ -210,7 +210,7 @@ try {
     while ((Get-Date) -lt $deadline) {
         if ($script:apiProc.HasExited) { break }
         try {
-            $probe = Invoke-WebRequest -UseBasicParsing -Uri "$base/api/tours" -Method Get -TimeoutSec 5 -ErrorAction Stop
+            $probe = Invoke-WebRequest -UseBasicParsing -Uri "$base/swagger/index.html" -Method Get -TimeoutSec 5 -ErrorAction Stop
             if ($probe.StatusCode -eq 200) {
                 $ready = $true
                 break
@@ -222,7 +222,7 @@ try {
         if ($script:apiProc.HasExited) {
             throw "API process exited before becoming ready (exit code $($script:apiProc.ExitCode))."
         }
-        throw "API did not become ready at $base/api/tours within 60 seconds."
+        throw "API did not become ready at $base/swagger/index.html within 60 seconds."
     }
 
     Write-Host "Registering fresh traveler..."

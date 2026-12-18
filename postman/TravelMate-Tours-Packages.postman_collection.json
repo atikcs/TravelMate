@@ -1,0 +1,461 @@
+{
+  "info": {
+    "name": "TravelMate - Member 3: Tour Planning & Group Packages",
+    "description": "Covers all 15 Tour Package, Itinerary Management, Custom Tour Plan, and Tour Booking endpoints. Set operatorPassword before running in order (seeded via --SeedDemo=true).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "https://localhost:7186" },
+    { "key": "operatorEmail", "value": "operator@example.test" },
+    { "key": "operatorPassword", "value": "" },
+    { "key": "operatorToken", "value": "" },
+    { "key": "travelerEmail", "value": "" },
+    { "key": "travelerPassword", "value": "" },
+    { "key": "travelerToken", "value": "" },
+    { "key": "startDate", "value": "" },
+    { "key": "endDate", "value": "" },
+    { "key": "tourId", "value": "" },
+    { "key": "tempTourId", "value": "" },
+    { "key": "itineraryItemId", "value": "" },
+    { "key": "customTourId", "value": "" },
+    { "key": "tourBookingId", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "0a. Setup — Register Traveler",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.collectionVariables.set(\"travelerEmail\", `m3_traveler_${Date.now()}@example.test`);",
+              "pm.collectionVariables.set(\"travelerPassword\", pm.variables.replaceIn(\"{{$guid}}\"));",
+              "pm.collectionVariables.set(\"startDate\", new Date(Date.now() + 10 * 86400000).toISOString().slice(0, 10));",
+              "pm.collectionVariables.set(\"endDate\", new Date(Date.now() + 12 * 86400000).toISOString().slice(0, 10));"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status is 201\", () => pm.response.to.have.status(201));",
+              "if (pm.response.code === 201) pm.collectionVariables.set(\"travelerToken\", pm.response.json().accessToken);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": "{{baseUrl}}/api/auth/register",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"fullName\": \"M3 Traveler\",\n  \"email\": \"{{travelerEmail}}\",\n  \"password\": \"{{travelerPassword}}\"\n}"
+        }
+      }
+    },
+    {
+      "name": "0b. Setup — Login Operator/Admin",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+              "if (pm.response.code === 200) pm.collectionVariables.set(\"operatorToken\", pm.response.json().accessToken);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": "{{baseUrl}}/api/auth/login",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"{{operatorEmail}}\",\n  \"password\": \"{{operatorPassword}}\"\n}"
+        }
+      }
+    },
+    {
+      "name": "1. Create Tour Package (POST /api/tours)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+              "if (pm.response.code === 200) pm.collectionVariables.set(\"tourId\", pm.response.json().id);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": "{{baseUrl}}/api/tours",
+        "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{operatorToken}}", "type": "string" }] },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"title\": \"Bandarban Hills Expedition\",\n  \"description\": \"3-day guided hill trek and resort stay\",\n  \"destination\": \"Bandarban\",\n  \"category\": \"Adventure\",\n  \"date\": \"{{startDate}}\",\n  \"endDate\": \"{{endDate}}\",\n  \"price\": 4500,\n  \"capacity\": 10,\n  \"status\": \"Published\"\n}"
+        }
+      }
+    },
+    {
+      "name": "2. List Tour Packages (GET /api/tours)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Returns array\", () => pm.expect(pm.response.json()).to.be.an(\"array\"));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/tours?category=Adventure&maxPrice=5000",
+        "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{travelerToken}}", "type": "string" }] }
+      }
+    },
+    {
+      "name": "3. Get Tour By Id (GET /api/tours/{id})",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Matches tourId\", () => pm.expect(pm.response.json().id).to.eql(pm.collectionVariables.get(\"tourId\")));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/tours/{{tourId}}",
+        "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{travelerToken}}", "type": "string" }] }
+      }
+    },
+    {
+      "name": "4. Update Tour Package (PUT /api/tours/{id})",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Updated capacity and price\", () => {",
+              "  pm.expect(pm.response.json().capacity).to.eql(12);",
+              "  pm.expect(pm.response.json().price).to.eql(4800);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "PUT",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": "{{baseUrl}}/api/tours/{{tourId}}",
+        "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{operatorToken}}", "type": "string" }] },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"title\": \"Bandarban Premium Trek\",\n  \"description\": \"Updated 3-day guided trek\",\n  \"destination\": \"Bandarban\",\n  \"category\": \"Adventure\",\n  \"date\": \"{{startDate}}\",\n  \"endDate\": \"{{endDate}}\",\n  \"price\": 4800,\n  \"capacity\": 12,\n  \"status\": \"Published\"\n}"
+        }
+      }
+    },
+    {
+      "name": "5. Add Itinerary Item (POST /api/tours/{id}/itinerary)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+              "if (pm.response.code === 200) pm.collectionVariables.set(\"itineraryItemId\", pm.response.json().id);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": "{{baseUrl}}/api/tours/{{tourId}}/itinerary",
+        "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{operatorToken}}", "type": "string" }] },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"dayNumber\": 1,\n  \"title\": \"Arrival & Nilachal Sunset\",\n  \"description\": \"Check in and visit Nilachal viewpoint\",\n  \"location\": \"Nilachal\",\n  \"startTime\": \"15:00:00\",\n  \"endTime\": \"18:00:00\",\n  \"sortOrder\": 1\n}"
+        }
+      }
+    },
+    {
+      "name": "6. Get Tour Itinerary (GET /api/tours/{id}/itinerary)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Has itinerary items\", () => pm.expect(pm.response.json().length).to.be.above(0));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/tours/{{tourId}}/itinerary",
+        "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{travelerToken}}", "type": "string" }] }
+      }
+    },
+    {
+      "name": "7. Update Itinerary Item (PUT /api/itinerary-items/{id})",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Title updated\", () => pm.expect(pm.response.json().title).to.eql(\"Nilachal & Meghla Viewpoint\"));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "PUT",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": "{{baseUrl}}/api/itinerary-items/{{itineraryItemId}}",
+        "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{operatorToken}}", "type": "string" }] },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"dayNumber\": 1,\n  \"title\": \"Nilachal & Meghla Viewpoint\",\n  \"description\": \"Extended evening tour\",\n  \"location\": \"Meghla\",\n  \"startTime\": \"14:00:00\",\n  \"endTime\": \"18:00:00\",\n  \"sortOrder\": 1\n}"
+        }
+      }
+    },
+    {
+      "name": "8. Book Group Tour (POST /api/tour-bookings)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+              "if (pm.response.code === 200) {",
+              "  const d = pm.response.json();",
+              "  pm.collectionVariables.set(\"tourBookingId\", d.id);",
+              "  pm.test(\"Total price computed\", () => pm.expect(d.totalPrice).to.eql(14400));",
+              "}"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": "{{baseUrl}}/api/tour-bookings",
+        "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{travelerToken}}", "type": "string" }] },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"tourId\": \"{{tourId}}\",\n  \"participants\": 3\n}"
+        }
+      }
+    },
+    {
+      "name": "9. My Tour Bookings (GET /api/tour-bookings/my)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/tour-bookings/my",
+        "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{travelerToken}}", "type": "string" }] }
+      }
+    },
+    {
+      "name": "10a. Create Disposable Tour for Delete Test",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+              "if (pm.response.code === 200) pm.collectionVariables.set(\"tempTourId\", pm.response.json().id);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": "{{baseUrl}}/api/tours",
+        "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{operatorToken}}", "type": "string" }] },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"destination\": \"Sajek\",\n  \"date\": \"{{startDate}}\",\n  \"capacity\": 5\n}"
+        }
+      }
+    },
+    {
+      "name": "10b. Delete Tour Package (DELETE /api/tours/{id})",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Deleted flag true\", () => pm.expect(pm.response.json().deleted).to.eql(true));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "DELETE",
+        "header": [],
+        "url": "{{baseUrl}}/api/tours/{{tempTourId}}",
+        "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{operatorToken}}", "type": "string" }] }
+      }
+    },
+    {
+      "name": "11. Create Custom Tour Plan (POST /api/custom-tours)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+              "if (pm.response.code === 200) {",
+              "  const d = pm.response.json();",
+              "  pm.collectionVariables.set(\"customTourId\", d.id);",
+              "  pm.test(\"Created in Draft\", () => pm.expect(d.status).to.eql(\"Draft\"));",
+              "}"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": "{{baseUrl}}/api/custom-tours",
+        "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{travelerToken}}", "type": "string" }] },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"title\": \"Family Sajek Trip\",\n  \"destination\": \"Sajek\",\n  \"category\": \"Nature\",\n  \"startDate\": \"{{startDate}}\",\n  \"endDate\": \"{{endDate}}\",\n  \"participants\": 6,\n  \"budget\": 35000,\n  \"itineraryNotes\": \"Resort stay with sunrise view\"\n}"
+        }
+      }
+    },
+    {
+      "name": "12. My Custom Tours (GET /api/custom-tours/my)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/custom-tours/my",
+        "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{travelerToken}}", "type": "string" }] }
+      }
+    },
+    {
+      "name": "13. Get Custom Tour By Id (GET /api/custom-tours/{id})",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/custom-tours/{{customTourId}}",
+        "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{travelerToken}}", "type": "string" }] }
+      }
+    },
+    {
+      "name": "14. Update Custom Tour Plan (PUT /api/custom-tours/{id})",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Updated participants\", () => pm.expect(pm.response.json().participants).to.eql(7));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "PUT",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": "{{baseUrl}}/api/custom-tours/{{customTourId}}",
+        "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{travelerToken}}", "type": "string" }] },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"title\": \"Family Sajek Deluxe\",\n  \"destination\": \"Sajek\",\n  \"category\": \"Nature\",\n  \"startDate\": \"{{startDate}}\",\n  \"endDate\": \"{{endDate}}\",\n  \"participants\": 7,\n  \"budget\": 42000,\n  \"itineraryNotes\": \"Include Konglak hill trek\"\n}"
+        }
+      }
+    },
+    {
+      "name": "15. Submit Custom Tour Plan (POST /api/custom-tours/{id}/submit)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Submitted status\", () => pm.expect(pm.response.json().status).to.eql(\"Submitted\"));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [],
+        "url": "{{baseUrl}}/api/custom-tours/{{customTourId}}/submit",
+        "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{travelerToken}}", "type": "string" }] }
+      }
+    }
+  ]
+}

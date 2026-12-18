@@ -16,8 +16,6 @@ public class Repository<T>(AppDbContext db) : IRepository<T> where T : class
     public Task<List<T>> ListTracked(Expression<Func<T, bool>> predicate) =>
         db.Set<T>().Where(predicate).ToListAsync();
 
-    public IQueryable<T> Query() => db.Set<T>().AsQueryable();
-
     public void Add(T item) => db.Set<T>().Add(item);
 
     public void Remove(T item) => db.Set<T>().Remove(item);

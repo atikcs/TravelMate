@@ -9,8 +9,8 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddControllers();
 builder.Services.AddSwaggerWithJwt();
 builder.Services.AddBusinessLogic(builder.Configuration.GetConnectionString("DefaultConnection")!);
-builder.Services.AddTourModule();
 builder.Services.AddSharedJwtAuthentication(builder.Configuration);
+
 var app = builder.Build();
 
 if (app.Environment.IsDevelopment())
@@ -47,10 +47,6 @@ if (app.Environment.IsDevelopment() && builder.Configuration["SeedDemo"] == "tru
     try { await service.RegisterAsync(account, AppRoles.TransportOperator); }
     catch (ServiceError error) when (error.Status == 409) { /* Verify the existing account below */ }
     await service.LoginAsync(new LoginRequest(account.Email, account.Password));
-    var adminAccount = new RegisterRequest("Demo Admin", "admin@example.test", password);
-    try { await service.RegisterAsync(adminAccount, AppRoles.Admin); }
-    catch (ServiceError error) when (error.Status == 409) { }
-    await service.LoginAsync(new LoginRequest(adminAccount.Email, adminAccount.Password));
     Console.WriteLine("Demo operator ready.");
     return;
 }
