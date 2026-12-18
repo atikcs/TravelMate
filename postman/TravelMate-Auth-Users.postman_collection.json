@@ -168,9 +168,9 @@
             "type": "text/javascript",
             "exec": [
               "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
-              "const data = pm.response.json();",
-              "pm.test(\"Generic message returned\", () => pm.expect(data.message).to.be.a(\"string\"));",
-              "if (data.resetToken) pm.collectionVariables.set(\"resetToken\", data.resetToken);",
+              "const forgotData = pm.response.json();",
+              "pm.test(\"Generic message returned\", () => pm.expect(forgotData.message).to.be.a(\"string\"));",
+              "if (forgotData.resetToken) pm.collectionVariables.set(\"resetToken\", forgotData.resetToken);",
               "pm.collectionVariables.set(\"newPassword\", pm.variables.replaceIn(\"{{$guid}}\"));",
               "pm.collectionVariables.set(\"changedPassword\", pm.variables.replaceIn(\"{{$guid}}\"));"
             ]
