@@ -1,0 +1,579 @@
+{
+  "info": {
+    "name": "TravelMate - Member 4: Companion Matching & Proposals",
+    "description": "Covers all 16 Travel Request, Companion Matching, Proposal, and Travel Group Management endpoints. Self-contained: registers 3 travelers and runs the full workflow in order.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "https://localhost:7186" },
+    { "key": "ownerToken", "value": "" },
+    { "key": "aliceToken", "value": "" },
+    { "key": "bobToken", "value": "" },
+    { "key": "bobId", "value": "" },
+    { "key": "tripDate", "value": "" },
+    { "key": "endDate", "value": "" },
+    { "key": "ownerRequestId", "value": "" },
+    { "key": "aliceRequestId", "value": "" },
+    { "key": "proposalAliceId", "value": "" },
+    { "key": "proposalBobId", "value": "" },
+    { "key": "groupId", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "0a. Setup — Register Owner Traveler",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const ts = Date.now();",
+              "pm.collectionVariables.set(\"ownerEmail\", `m4_owner_${ts}@example.test`);",
+              "pm.collectionVariables.set(\"ownerPass\", pm.variables.replaceIn(\"{{$guid}}\"));",
+              "pm.collectionVariables.set(\"tripDate\", new Date(Date.now() + 7 * 86400000).toISOString().slice(0, 10));",
+              "pm.collectionVariables.set(\"endDate\", new Date(Date.now() + 9 * 86400000).toISOString().slice(0, 10));"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status is 201\", () => pm.response.to.have.status(201));",
+              "if (pm.response.code === 201) pm.collectionVariables.set(\"ownerToken\", pm.response.json().accessToken);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": "{{baseUrl}}/api/auth/register",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"fullName\": \"M4 Trip Owner\",\n  \"email\": \"{{ownerEmail}}\",\n  \"password\": \"{{ownerPass}}\"\n}"
+        }
+      }
+    },
+    {
+      "name": "0b. Setup — Register Alice Traveler",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.collectionVariables.set(\"aliceEmail\", `m4_alice_${Date.now()}@example.test`);",
+              "pm.collectionVariables.set(\"alicePass\", pm.variables.replaceIn(\"{{$guid}}\"));"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status is 201\", () => pm.response.to.have.status(201));",
+              "if (pm.response.code === 201) pm.collectionVariables.set(\"aliceToken\", pm.response.json().accessToken);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": "{{baseUrl}}/api/auth/register",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"fullName\": \"Alice Traveler\",\n  \"email\": \"{{aliceEmail}}\",\n  \"password\": \"{{alicePass}}\"\n}"
+        }
+      }
+    },
+    {
+      "name": "0c. Setup — Register Bob Traveler",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.collectionVariables.set(\"bobEmail\", `m4_bob_${Date.now()}@example.test`);",
+              "pm.collectionVariables.set(\"bobPass\", pm.variables.replaceIn(\"{{$guid}}\"));"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status is 201\", () => pm.response.to.have.status(201));",
+              "if (pm.response.code === 201) {",
+              "  const d = pm.response.json();",
+              "  pm.collectionVariables.set(\"bobToken\", d.accessToken);",
+              "  pm.collectionVariables.set(\"bobId\", d.user.id);",
+              "}"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": "{{baseUrl}}/api/auth/register",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"fullName\": \"Bob Traveler\",\n  \"email\": \"{{bobEmail}}\",\n  \"password\": \"{{bobPass}}\"\n}"
+        }
+      }
+    },
+    {
+      "name": "1. Create Travel Request (POST /api/travel-requests)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+              "if (pm.response.code === 200) {",
+              "  const d = pm.response.json();",
+              "  pm.collectionVariables.set(\"ownerRequestId\", d.id);",
+              "  pm.collectionVariables.set(\"groupId\", d.travelGroupId);",
+              "  pm.test(\"Group created & members = 1\", () => {",
+              "    pm.expect(d.members).to.eql(1);",
+              "    pm.expect(d.travelGroupId).to.be.a(\"string\");",
+              "  });",
+              "}"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": "{{baseUrl}}/api/travel-requests",
+        "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{ownerToken}}", "type": "string" }] },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"destination\": \"Sylhet\",\n  \"date\": \"{{tripDate}}\",\n  \"endDate\": \"{{endDate}}\",\n  \"maxMembers\": 4,\n  \"budget\": 5000,\n  \"description\": \"Tea gardens & Ratargul boat trip\"\n}"
+        }
+      }
+    },
+    {
+      "name": "1b. Alice Creates Similar Request (for Match Testing)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+              "if (pm.response.code === 200) pm.collectionVariables.set(\"aliceRequestId\", pm.response.json().id);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": "{{baseUrl}}/api/travel-requests",
+        "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{aliceToken}}", "type": "string" }] },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"destination\": \"Sylhet\",\n  \"date\": \"{{tripDate}}\",\n  \"endDate\": \"{{endDate}}\",\n  \"maxMembers\": 3,\n  \"budget\": 5200,\n  \"description\": \"Looking for Sylhet companions\"\n}"
+        }
+      }
+    },
+    {
+      "name": "2. List Travel Requests (GET /api/travel-requests)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/travel-requests?destination=Sylhet&openOnly=true",
+        "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{bobToken}}", "type": "string" }] }
+      }
+    },
+    {
+      "name": "3. Get Travel Request By Id (GET /api/travel-requests/{id})",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/travel-requests/{{ownerRequestId}}",
+        "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{bobToken}}", "type": "string" }] }
+      }
+    },
+    {
+      "name": "4. My Travel Requests (GET /api/travel-requests/my)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/travel-requests/my",
+        "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{ownerToken}}", "type": "string" }] }
+      }
+    },
+    {
+      "name": "5. Update Travel Request (PUT /api/travel-requests/{id})",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"MaxMembers updated\", () => pm.expect(pm.response.json().maxMembers).to.eql(5));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "PUT",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": "{{baseUrl}}/api/travel-requests/{{ownerRequestId}}",
+        "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{ownerToken}}", "type": "string" }] },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"destination\": \"Sylhet\",\n  \"date\": \"{{tripDate}}\",\n  \"endDate\": \"{{endDate}}\",\n  \"maxMembers\": 5,\n  \"budget\": 5100,\n  \"description\": \"Updated Sylhet group plan\"\n}"
+        }
+      }
+    },
+    {
+      "name": "6. Find Companion Matches (GET /api/travel-requests/matches)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Found matching request\", () => pm.expect(pm.response.json().length).to.be.above(0));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/travel-requests/matches",
+        "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{ownerToken}}", "type": "string" }] }
+      }
+    },
+    {
+      "name": "7a. Alice Submits Proposal (POST /api/travel-requests/{id}/proposals)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+              "if (pm.response.code === 200) pm.collectionVariables.set(\"proposalAliceId\", pm.response.json().id);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": "{{baseUrl}}/api/travel-requests/{{ownerRequestId}}/proposals",
+        "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{aliceToken}}", "type": "string" }] },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"message\": \"Hi! Would love to join your Sylhet trip.\"\n}"
+        }
+      }
+    },
+    {
+      "name": "7b. Bob Submits Proposal (POST /api/travel-requests/{id}/proposals)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+              "if (pm.response.code === 200) pm.collectionVariables.set(\"proposalBobId\", pm.response.json().id);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": "{{baseUrl}}/api/travel-requests/{{ownerRequestId}}/proposals",
+        "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{bobToken}}", "type": "string" }] },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"message\": \"Count me in for Sylhet too!\"\n}"
+        }
+      }
+    },
+    {
+      "name": "8. Get Proposal Inbox (GET /api/travel-requests/{id}/proposals)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Two proposals in inbox\", () => pm.expect(pm.response.json().length).to.eql(2));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/travel-requests/{{ownerRequestId}}/proposals",
+        "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{ownerToken}}", "type": "string" }] }
+      }
+    },
+    {
+      "name": "9. My Proposals (GET /api/proposals/my)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/proposals/my",
+        "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{aliceToken}}", "type": "string" }] }
+      }
+    },
+    {
+      "name": "10. Accept Bob Proposal (POST /api/proposals/{id}/accept)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Accepted status\", () => pm.expect(pm.response.json().status).to.eql(\"Accepted\"));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [],
+        "url": "{{baseUrl}}/api/proposals/{{proposalBobId}}/accept",
+        "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{ownerToken}}", "type": "string" }] }
+      }
+    },
+    {
+      "name": "11. Reject Alice Proposal (POST /api/proposals/{id}/reject)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Rejected status\", () => pm.expect(pm.response.json().status).to.eql(\"Rejected\"));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [],
+        "url": "{{baseUrl}}/api/proposals/{{proposalAliceId}}/reject",
+        "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{ownerToken}}", "type": "string" }] }
+      }
+    },
+    {
+      "name": "12. Get Travel Group Details (GET /api/travel-groups/{id})",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Group has 2 members\", () => pm.expect(pm.response.json().memberCount).to.eql(2));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/travel-groups/{{groupId}}",
+        "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{bobToken}}", "type": "string" }] }
+      }
+    },
+    {
+      "name": "13. Get Group Members (GET /api/travel-groups/{id}/members)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Members array has 2\", () => pm.expect(pm.response.json().length).to.eql(2));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/travel-groups/{{groupId}}/members",
+        "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{ownerToken}}", "type": "string" }] }
+      }
+    },
+    {
+      "name": "14. Remove Group Member (POST /api/travel-groups/{id}/members/{userId}/remove)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Removed flag true\", () => pm.expect(pm.response.json().removed).to.eql(true));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [],
+        "url": "{{baseUrl}}/api/travel-groups/{{groupId}}/members/{{bobId}}/remove",
+        "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{ownerToken}}", "type": "string" }] }
+      }
+    },
+    {
+      "name": "15a. Bob Re-applies & Owner Accepts (for Leave Test)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+              "if (pm.response.code === 200) pm.collectionVariables.set(\"proposalBobId\", pm.response.json().id);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": "{{baseUrl}}/api/travel-requests/{{ownerRequestId}}/proposals",
+        "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{bobToken}}", "type": "string" }] },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"message\": \"Re-joining for leave test!\"\n}"
+        }
+      }
+    },
+    {
+      "name": "15b. Owner Re-accepts Bob",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [],
+        "url": "{{baseUrl}}/api/proposals/{{proposalBobId}}/accept",
+        "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{ownerToken}}", "type": "string" }] }
+      }
+    },
+    {
+      "name": "15c. Bob Leaves Group (POST /api/travel-groups/{id}/leave)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Left flag true\", () => pm.expect(pm.response.json().left).to.eql(true));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [],
+        "url": "{{baseUrl}}/api/travel-groups/{{groupId}}/leave",
+        "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{bobToken}}", "type": "string" }] }
+      }
+    },
+    {
+      "name": "16. Delete Travel Request (DELETE /api/travel-requests/{id})",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Deleted flag true\", () => pm.expect(pm.response.json().deleted).to.eql(true));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "DELETE",
+        "header": [],
+        "url": "{{baseUrl}}/api/travel-requests/{{aliceRequestId}}",
+        "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{aliceToken}}", "type": "string" }] }
+      }
+    }
+  ]
+}

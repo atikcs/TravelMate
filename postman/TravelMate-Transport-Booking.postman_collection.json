@@ -1,0 +1,525 @@
+{
+  "info": {
+    "name": "TravelMate - Member 2: Bus & Train Ticket Booking",
+    "description": "Covers all 15 Transport, Route, Schedule, Seat Availability, Booking, Cancellation, and Ticket Download endpoints. Set operatorPassword before running in order (seeded via --SeedDemo=true).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "https://localhost:7186" },
+    { "key": "operatorEmail", "value": "operator@example.test" },
+    { "key": "operatorPassword", "value": "" },
+    { "key": "operatorToken", "value": "" },
+    { "key": "travelerEmail", "value": "" },
+    { "key": "travelerPassword", "value": "" },
+    { "key": "travelerToken", "value": "" },
+    { "key": "otherToken", "value": "" },
+    { "key": "travelDate", "value": "" },
+    { "key": "transportId", "value": "" },
+    { "key": "routeId", "value": "" },
+    { "key": "scheduleId", "value": "" },
+    { "key": "bookingId", "value": "" },
+    { "key": "heldBookingId", "value": "" },
+    { "key": "ticketId", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "0a. Setup — Register Traveler",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.collectionVariables.set(\"travelerEmail\", `m2_traveler_${Date.now()}@example.test`);",
+              "pm.collectionVariables.set(\"travelerPassword\", pm.variables.replaceIn(\"{{$guid}}\"));",
+              "pm.collectionVariables.set(\"travelDate\", new Date(Date.now() + 7 * 86400000).toISOString().slice(0, 10));"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status is 201\", () => pm.response.to.have.status(201));",
+              "if (pm.response.code === 201) pm.collectionVariables.set(\"travelerToken\", pm.response.json().accessToken);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": "{{baseUrl}}/api/auth/register",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"fullName\": \"M2 Traveler\",\n  \"email\": \"{{travelerEmail}}\",\n  \"password\": \"{{travelerPassword}}\"\n}"
+        }
+      }
+    },
+    {
+      "name": "0b. Setup — Register Second Traveler",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.collectionVariables.set(\"otherEmail\", `m2_other_${Date.now()}@example.test`);",
+              "pm.collectionVariables.set(\"otherPass\", pm.variables.replaceIn(\"{{$guid}}\"));"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status is 201\", () => pm.response.to.have.status(201));",
+              "if (pm.response.code === 201) pm.collectionVariables.set(\"otherToken\", pm.response.json().accessToken);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": "{{baseUrl}}/api/auth/register",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"fullName\": \"M2 Other Traveler\",\n  \"email\": \"{{otherEmail}}\",\n  \"password\": \"{{otherPass}}\"\n}"
+        }
+      }
+    },
+    {
+      "name": "0c. Setup — Login Transport Operator",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+              "if (pm.response.code === 200) pm.collectionVariables.set(\"operatorToken\", pm.response.json().accessToken);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": "{{baseUrl}}/api/auth/login",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"{{operatorEmail}}\",\n  \"password\": \"{{operatorPassword}}\"\n}"
+        }
+      }
+    },
+    {
+      "name": "1. Create Transport (POST /api/transports)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+              "if (pm.response.code === 200) {",
+              "  const d = pm.response.json();",
+              "  pm.collectionVariables.set(\"transportId\", d.id);",
+              "  pm.test(\"Transport created\", () => pm.expect(d.mode).to.eql(\"Train\"));",
+              "}"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": "{{baseUrl}}/api/transports",
+        "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{operatorToken}}", "type": "string" }] },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Subarna Express\",\n  \"mode\": \"Train\",\n  \"totalSeats\": 40,\n  \"code\": \"SE-701\",\n  \"operatorName\": \"Bangladesh Railway\",\n  \"isActive\": true\n}"
+        }
+      }
+    },
+    {
+      "name": "2. List Transports (GET /api/transports)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Returns array\", () => pm.expect(pm.response.json()).to.be.an(\"array\"));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/transports?mode=Train&activeOnly=true",
+        "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{travelerToken}}", "type": "string" }] }
+      }
+    },
+    {
+      "name": "3. Get Transport By Id (GET /api/transports/{id})",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Matches transportId\", () => pm.expect(pm.response.json().id).to.eql(pm.collectionVariables.get(\"transportId\")));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/transports/{{transportId}}",
+        "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{travelerToken}}", "type": "string" }] }
+      }
+    },
+    {
+      "name": "4. Update Transport (PUT /api/transports/{id})",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Updated seat count\", () => pm.expect(pm.response.json().totalSeats).to.eql(42));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "PUT",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": "{{baseUrl}}/api/transports/{{transportId}}",
+        "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{operatorToken}}", "type": "string" }] },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Subarna Express AC\",\n  \"mode\": \"Train\",\n  \"totalSeats\": 42,\n  \"code\": \"SE-701\",\n  \"operatorName\": \"Bangladesh Railway\",\n  \"isActive\": true\n}"
+        }
+      }
+    },
+    {
+      "name": "5. Create Route (POST /api/routes)",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.collectionVariables.set(\"routeOrigin\", \"Dhaka\");",
+              "pm.collectionVariables.set(\"routeDest\", `Chattogram-${Date.now().toString().slice(-4)}`);"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+              "if (pm.response.code === 200) pm.collectionVariables.set(\"routeId\", pm.response.json().id);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": "{{baseUrl}}/api/routes",
+        "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{operatorToken}}", "type": "string" }] },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"origin\": \"{{routeOrigin}}\",\n  \"destination\": \"{{routeDest}}\",\n  \"distanceKm\": 250,\n  \"estimatedMinutes\": 300\n}"
+        }
+      }
+    },
+    {
+      "name": "6. List Routes (GET /api/routes)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/routes?origin=Dhaka",
+        "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{travelerToken}}", "type": "string" }] }
+      }
+    },
+    {
+      "name": "7. Publish Schedule (POST /api/schedules)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+              "if (pm.response.code === 200) pm.collectionVariables.set(\"scheduleId\", pm.response.json().id);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": "{{baseUrl}}/api/schedules",
+        "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{operatorToken}}", "type": "string" }] },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"transportId\": \"{{transportId}}\",\n  \"routeId\": \"{{routeId}}\",\n  \"date\": \"{{travelDate}}\",\n  \"departureTime\": \"07:30:00\",\n  \"price\": 850\n}"
+        }
+      }
+    },
+    {
+      "name": "8. List Schedules (GET /api/schedules)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/schedules?origin=Dhaka&mode=Train",
+        "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{travelerToken}}", "type": "string" }] }
+      }
+    },
+    {
+      "name": "9. Get Schedule Seats (GET /api/schedules/{id}/seats)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"42 seats available\", () => pm.expect(pm.response.json().length).to.eql(42));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/schedules/{{scheduleId}}/seats",
+        "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{travelerToken}}", "type": "string" }] }
+      }
+    },
+    {
+      "name": "10a. Hold Seats Temporarily (POST /api/bookings with holdOnly)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+              "if (pm.response.code === 200) {",
+              "  const d = pm.response.json();",
+              "  pm.collectionVariables.set(\"heldBookingId\", d.id);",
+              "  pm.test(\"Booking is Held\", () => pm.expect(d.status).to.eql(\"Held\"));",
+              "}"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": "{{baseUrl}}/api/bookings",
+        "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{travelerToken}}", "type": "string" }] },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"scheduleId\": \"{{scheduleId}}\",\n  \"seats\": [1, 2],\n  \"holdOnly\": true\n}"
+        }
+      }
+    },
+    {
+      "name": "10b. Confirm Seat Booking (POST /api/bookings)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+              "if (pm.response.code === 200) {",
+              "  const d = pm.response.json();",
+              "  pm.collectionVariables.set(\"bookingId\", d.id);",
+              "  pm.collectionVariables.set(\"ticketId\", d.ticketId);",
+              "  pm.test(\"Booking confirmed & ticket generated\", () => {",
+              "    pm.expect(d.status).to.eql(\"Confirmed\");",
+              "    pm.expect(d.ticketId).to.be.a(\"string\");",
+              "  });",
+              "}"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": "{{baseUrl}}/api/bookings",
+        "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{travelerToken}}", "type": "string" }] },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"scheduleId\": \"{{scheduleId}}\",\n  \"seats\": [1, 2],\n  \"holdOnly\": false\n}"
+        }
+      }
+    },
+    {
+      "name": "10c. Block Double Booking (POST /api/bookings)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status is 409\", () => pm.response.to.have.status(409));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": "{{baseUrl}}/api/bookings",
+        "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{otherToken}}", "type": "string" }] },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"scheduleId\": \"{{scheduleId}}\",\n  \"seat\": 1\n}"
+        }
+      }
+    },
+    {
+      "name": "11. My Bookings (GET /api/bookings/my)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/bookings/my",
+        "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{travelerToken}}", "type": "string" }] }
+      }
+    },
+    {
+      "name": "12. Get Booking By Id (GET /api/bookings/{id})",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/bookings/{{bookingId}}",
+        "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{travelerToken}}", "type": "string" }] }
+      }
+    },
+    {
+      "name": "13. Get Ticket (GET /api/tickets/{id})",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Ticket issued\", () => pm.expect(pm.response.json().status).to.eql(\"Issued\"));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/tickets/{{ticketId}}",
+        "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{travelerToken}}", "type": "string" }] }
+      }
+    },
+    {
+      "name": "14. Download Ticket (GET /api/tickets/{id}/download)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Contains e-ticket text\", () => pm.expect(pm.response.text()).to.include(\"TRAVELMATE E-TICKET\"));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/tickets/{{ticketId}}/download",
+        "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{travelerToken}}", "type": "string" }] }
+      }
+    },
+    {
+      "name": "15. Cancel Booking (POST /api/bookings/{id}/cancel)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Booking cancelled\", () => pm.expect(pm.response.json().status).to.eql(\"Cancelled\"));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [],
+        "url": "{{baseUrl}}/api/bookings/{{bookingId}}/cancel",
+        "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{travelerToken}}", "type": "string" }] }
+      }
+    }
+  ]
+}
