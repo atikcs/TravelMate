@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using TravelMate.BLL.Services;
 using TravelMate.BLL.DTOs;
+using TravelMate.BLL.Security;
 
 namespace TravelMate.Controllers;
 
@@ -10,7 +11,7 @@ public class TransportController(ITransportService service) : ControllerBase
 {
     private Guid Actor => Guid.Parse(User.FindFirst("sub")!.Value);
 
-    [Authorize(Roles = "Operator")]
+    [Authorize(Roles = AppRoles.TransportOperator)]
     [HttpPost("schedules")]
     public async Task<IActionResult> Publish(ScheduleInput input)
     {

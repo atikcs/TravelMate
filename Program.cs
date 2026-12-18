@@ -1,31 +1,24 @@
-using Microsoft.AspNetCore.Authentication.JwtBearer;
-using Microsoft.IdentityModel.Tokens;
 using TravelMate.BLL;
+using TravelMate.BLL.DTOs;
+using TravelMate.BLL.Security;
 using TravelMate.BLL.Services;
 using TravelMate.DAL.Repositories;
-using TravelMate;
+using TravelMate.Extensions;
 
 var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddControllers();
+builder.Services.AddSwaggerWithJwt();
 builder.Services.AddBusinessLogic(builder.Configuration.GetConnectionString("DefaultConnection")!);
-var secret = builder.Configuration["Jwt:Key"] ?? throw new InvalidOperationException("Run the setup commands in README.md first.");
-var key = new SymmetricSecurityKey(Convert.FromBase64String(secret));
-if (key.KeySize < 256) throw new InvalidOperationException("Use a 32-byte or longer key.");
-builder.Services.AddSingleton(new TokenIssuer(key));
-builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer(o =>
-{
-    o.MapInboundClaims = false;
-    o.TokenValidationParameters = new TokenValidationParameters
-    {
-        ValidateIssuer = true, ValidIssuer = "TravelMate",
-        ValidateAudience = true, ValidAudience = "TravelMate.Local",
-        ValidateLifetime = true, ClockSkew = TimeSpan.FromSeconds(15),
-        ValidateIssuerSigningKey = true, IssuerSigningKey = key,
-        ValidAlgorithms = [SecurityAlgorithms.HmacSha256], RoleClaimType = "role"
-    };
-});
-builder.Services.AddAuthorization();
+builder.Services.AddSharedJwtAuthentication(builder.Configuration);
+
 var app = builder.Build();
+
+if (app.Environment.IsDevelopment())
+{
+    app.UseSwagger();
+    app.UseSwaggerUI();
+}
+
 app.UseHttpsRedirection();
 app.UseAuthentication();
 app.UseAuthorization();
@@ -49,15 +42,11 @@ if (app.Environment.IsDevelopment() && builder.Configuration["SeedDemo"] == "tru
     var password = app.Configuration["Demo:Password"] ?? throw new InvalidOperationException("Set Demo:Password first.");
     if (password.Length < 12) throw new InvalidOperationException("Use at least 12 characters.");
     using var scope = app.Services.CreateScope();
-    var service = scope.ServiceProvider.GetRequiredService<IUserService>();
-    var account = new TravelMate.BLL.DTOs.Credentials("operator@example.test", password);
-    try { await service.Register(account); }
-    catch (ConflictException) { /* Verify the existing account below */ }
-    var user = await service.Login(account);
-    var repo = scope.ServiceProvider.GetRequiredService<IRepository<TravelMate.DAL.Model.User>>();
-    var item = await repo.Get(x => x.Id == user.Id);
-    item!.Role = "Operator";
-    await repo.Save();
+    var service = scope.ServiceProvider.GetRequiredService<IAuthService>();
+    var account = new RegisterRequest("Demo Operator", "operator@example.test", password);
+    try { await service.RegisterAsync(account, AppRoles.TransportOperator); }
+    catch (ServiceError error) when (error.Status == 409) { /* Verify the existing account below */ }
+    await service.LoginAsync(new LoginRequest(account.Email, account.Password));
     Console.WriteLine("Demo operator ready.");
     return;
 }
