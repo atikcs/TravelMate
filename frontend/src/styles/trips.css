@@ -1,0 +1,413 @@
+/* ==========================================================================
+   Trips page — journey ledger
+   ========================================================================== */
+
+.trips-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: clamp(0.85rem, 1.8vw, 1.25rem);
+  margin-bottom: clamp(1.75rem, 3.5vw, 2.5rem);
+}
+
+.trips-stat {
+  min-height: 8.75rem;
+  justify-content: space-between;
+  gap: 0.45rem;
+}
+
+.trips-stat[data-accent='terracotta'] {
+  --stat-accent: var(--terracotta);
+}
+
+.trips-stat[data-accent='sun'] {
+  --stat-accent: var(--sun);
+}
+
+.trips-stat[data-accent='sage'] {
+  --stat-accent: var(--sage-deep);
+}
+
+.trips-stat[data-accent='sky'] {
+  --stat-accent: var(--sky-deep);
+}
+
+.trips-stat .stat-value {
+  font-variant-numeric: tabular-nums;
+}
+
+.trips-stat .stat-meta {
+  line-height: 1.35;
+}
+
+.trips-stat-skeleton-value {
+  border-radius: var(--radius-sm);
+}
+
+.trips-board {
+  display: flex;
+  flex-direction: column;
+  gap: 1.15rem;
+  min-width: 0;
+}
+
+.trips-board-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 1rem;
+  min-width: 0;
+}
+
+.trips-panel {
+  min-width: 0;
+}
+
+/* Cards ------------------------------------------------------------------ */
+
+.trips-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr));
+  gap: clamp(1rem, 2vw, 1.35rem);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.trips-grid > li {
+  display: flex;
+  min-width: 0;
+}
+
+.trips-card.card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.95rem;
+  width: 100%;
+  min-width: 0;
+  padding: clamp(1.1rem, 2vw, 1.45rem);
+}
+
+.trips-card-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.45rem 0.75rem;
+}
+
+.trips-card-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.78rem;
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--ink-muted);
+}
+
+.trips-card-meta > svg {
+  flex: none;
+}
+
+.trips-card-kicker {
+  font-size: 0.7rem;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  line-height: 1.35;
+  text-transform: uppercase;
+  color: var(--ink-muted);
+}
+
+.trips-card-main {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  min-width: 0;
+}
+
+.trips-card-title {
+  font-family: var(--font-display);
+  font-size: clamp(1.3rem, 1.18rem + 0.5vw, 1.55rem);
+  font-weight: 600;
+  line-height: 1.16;
+  letter-spacing: -0.018em;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+.trips-title-link {
+  color: inherit;
+  text-decoration: none;
+  border-radius: 6px;
+  transition: color var(--dur-fast) ease;
+}
+
+.trips-title-link:hover {
+  color: var(--terracotta-deep);
+  text-decoration: underline;
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 0.16em;
+}
+
+.trips-card-place {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.4rem;
+  font-size: 0.9rem;
+  line-height: 1.45;
+  color: var(--ink-soft);
+  overflow-wrap: anywhere;
+}
+
+.trips-card-place > svg {
+  flex: none;
+  margin-top: 0.16em;
+  color: var(--terracotta-deep);
+}
+
+.trips-ref {
+  font-family: var(--font-body);
+  font-size: clamp(1.2rem, 1.1rem + 0.4vw, 1.4rem);
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  line-height: 1.25;
+}
+
+.trips-facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(5.25rem, 1fr));
+  gap: 0.65rem 1rem;
+  margin: 0;
+  padding-top: 0.9rem;
+  border-top: 1px solid var(--line);
+}
+
+.trips-card > .trips-facts:last-child {
+  margin-top: auto;
+}
+
+.trips-fact {
+  display: flex;
+  flex-direction: column;
+  gap: 0.18rem;
+  min-width: 0;
+}
+
+.trips-fact dt {
+  font-size: 0.67rem;
+  font-weight: 800;
+  letter-spacing: 0.11em;
+  line-height: 1.35;
+  text-transform: uppercase;
+  color: var(--ink-muted);
+}
+
+.trips-fact dd {
+  margin: 0;
+  font-size: 0.93rem;
+  font-weight: 750;
+  line-height: 1.4;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.trips-card-note {
+  font-size: 0.82rem;
+  font-weight: 600;
+  line-height: 1.45;
+  color: var(--ink-muted);
+}
+
+.trips-card > .trips-card-note:last-child {
+  margin-top: auto;
+}
+
+.trips-card-foot {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.75rem;
+  margin-top: auto;
+  padding-top: 0.1rem;
+}
+
+.trips-card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: auto;
+  padding-top: 0.1rem;
+}
+
+.trips-text-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-height: 44px;
+  padding-inline: 0.15rem;
+  border-radius: var(--radius-xs);
+  font-size: 0.86rem;
+  font-weight: 750;
+  line-height: 1;
+  color: var(--terracotta-deep);
+  text-decoration: none;
+}
+
+.trips-text-link:hover {
+  color: var(--terracotta);
+  text-decoration: underline;
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 0.18em;
+}
+
+.trips-text-link > svg {
+  flex: none;
+  transition: transform var(--dur-fast) var(--ease-out);
+}
+
+.trips-text-link:hover > svg {
+  transform: translateX(2px);
+}
+
+.trips-card .btn.trips-cancel-btn {
+  --btn-fg: var(--danger);
+}
+
+.trips-card .btn.trips-cancel-btn:hover:not(:disabled):not([aria-disabled='true']) {
+  --btn-bg: var(--danger-soft);
+  --btn-fg: var(--danger-hover);
+}
+
+/* Companion progress ----------------------------------------------------- */
+
+.trips-members {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+  margin-top: auto;
+  padding-top: 0.9rem;
+  border-top: 1px solid var(--line);
+}
+
+.trips-members-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.75rem;
+  font-size: 0.86rem;
+  color: var(--ink-muted);
+}
+
+.trips-members-row strong {
+  font-weight: 800;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Panel footer & loading ------------------------------------------------ */
+
+.trips-panel-foot {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 1.25rem;
+}
+
+.trips-card-skeleton {
+  gap: 0.85rem;
+}
+
+.trips-skel-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.trips-skel-facts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+  padding-top: 0.35rem;
+}
+
+.trips-skel-facts .skeleton {
+  border-radius: var(--radius-sm);
+}
+
+/* Cancel confirmation modal --------------------------------------------- */
+
+.trips-cancel-summary {
+  display: grid;
+  gap: 0.55rem;
+  margin: 0;
+  padding: 0.9rem 1rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--paper);
+}
+
+.trips-cancel-summary > div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.trips-cancel-summary dt {
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--ink-muted);
+}
+
+.trips-cancel-summary dd {
+  margin: 0;
+  font-size: 0.9rem;
+  font-weight: 750;
+  color: var(--ink);
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+
+/* Responsive ------------------------------------------------------------- */
+
+@media (max-width: 900px) {
+  .trips-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .trips-stat {
+    min-height: 7.75rem;
+  }
+}
+
+@media (max-width: 560px) {
+  .trips-stats {
+    gap: 0.7rem;
+  }
+
+  .trips-stat {
+    min-height: 0;
+    padding: 1rem 0.9rem 1rem 1.2rem;
+  }
+
+  .trips-panel-foot {
+    justify-content: stretch;
+  }
+
+  .trips-panel-foot .btn {
+    width: 100%;
+  }
+
+  .trips-card-actions {
+    align-items: stretch;
+  }
+
+  .trips-card-actions .btn {
+    flex: 1 1 auto;
+  }
+}
