@@ -12,10 +12,6 @@ public static class Mapper
         new(x.Id, x.UserId, x.Mode, x.Origin, x.Destination, x.Date, x.Seats);
     public static TransportBookingDto ToDto(this TransportBooking x) =>
         new(x.Id, x.UserId, x.ScheduleId, x.Seat);
-    public static TourDto ToDto(this Tour x) =>
-        new(x.Id, x.UserId, x.Destination, x.Date, x.Capacity, x.Booked);
-    public static TourBookingDto ToDto(this TourBooking x) =>
-        new(x.Id, x.UserId, x.TourId);
     public static TravelRequestDto ToDto(this TravelRequest x, Guid? travelGroupId = null) =>
         new(x.Id, x.UserId, x.Destination, x.Date, x.MaxMembers, x.Members,
             x.EndDate, x.Budget, x.Description, x.Status, travelGroupId, x.CreatedAt);

@@ -11,6 +11,10 @@
     {
       "key": "operatorPassword",
       "value": ""
+    },
+    {
+      "key": "adminToken",
+      "value": ""
     }
   ],
   "item": [
@@ -841,6 +845,511 @@
               "pm.test(\"Business rule\", () => { pm.expect(pm.response.json().find(x=>x.id===pm.collectionVariables.get(\"group\")).members).to.eql(2); });"
             ]
           }
+        }
+      ]
+    },
+    {
+      "name": "Tour Planning & Bookings",
+      "item": [
+        {
+          "name": "Login admin",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/auth/login",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"admin@example.test\",\n  \"password\": \"{{operatorPassword}}\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) pm.collectionVariables.set(\"adminToken\", pm.response.json().token);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List tours",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/tours?search=culture&minPrice=100&maxPrice=5000&startDate=2027-01-01T00:00:00Z",
+            "header": []
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create tour",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/tours",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Paris Cultural Discovery\",\n  \"description\": \"Seven days exploring Paris museums, historic quarters, and local cuisine.\",\n  \"destinationId\": \"a2000000-0000-0000-0000-000000000001\",\n  \"categoryId\": \"a1000000-0000-0000-0000-000000000002\",\n  \"pricePerPerson\": 1200,\n  \"startDate\": \"2027-03-10T00:00:00Z\",\n  \"endDate\": \"2027-03-17T00:00:00Z\",\n  \"maxParticipants\": 20,\n  \"minParticipants\": 2,\n  \"status\": \"Published\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+                  "if (pm.response.code === 201) pm.collectionVariables.set(\"tourId\", pm.response.json().id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get tour details",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/tours/{{tourId}}",
+            "header": []
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Update tour",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/api/tours/{{tourId}}",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Paris Cultural Discovery - Spring Edition\",\n  \"description\": \"Seven days exploring Paris museums, historic quarters, local cuisine, and a day trip to Versailles.\",\n  \"destinationId\": \"a2000000-0000-0000-0000-000000000001\",\n  \"categoryId\": \"a1000000-0000-0000-0000-000000000002\",\n  \"pricePerPerson\": 1350,\n  \"startDate\": \"2027-03-12T00:00:00Z\",\n  \"endDate\": \"2027-03-19T00:00:00Z\",\n  \"maxParticipants\": 24,\n  \"minParticipants\": 2,\n  \"status\": \"Published\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get tour itinerary",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/tours/{{tourId}}/itinerary",
+            "header": []
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Add itinerary item",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/tours/{{tourId}}/itinerary",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"dayNumber\": 1,\n  \"title\": \"Louvre Museum Guided Visit\",\n  \"description\": \"Morning guided tour of the Louvre highlights followed by lunch nearby.\",\n  \"location\": \"Louvre Museum, Paris\",\n  \"startTime\": \"09:00:00\",\n  \"endTime\": \"12:30:00\",\n  \"orderIndex\": 1\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+                  "if (pm.response.code === 201) pm.collectionVariables.set(\"itineraryItemId\", pm.response.json().id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Update itinerary item",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/api/itinerary-items/{{itineraryItemId}}",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"dayNumber\": 1,\n  \"title\": \"Louvre Museum & Tuileries Gardens\",\n  \"description\": \"Guided tour of the Louvre highlights, lunch nearby, and an afternoon walk through the Tuileries Gardens.\",\n  \"location\": \"Louvre Museum, Paris\",\n  \"startTime\": \"09:00:00\",\n  \"endTime\": \"15:00:00\",\n  \"orderIndex\": 1\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create custom tour request",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/custom-tours",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{guest}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Family Tokyo Adventure\",\n  \"destinationId\": \"a2000000-0000-0000-0000-000000000002\",\n  \"categoryId\": \"a1000000-0000-0000-0000-000000000001\",\n  \"startDate\": \"2027-05-01T00:00:00Z\",\n  \"endDate\": \"2027-05-08T00:00:00Z\",\n  \"participantCount\": 4,\n  \"estimatedBudget\": 6500,\n  \"itineraryNotes\": \"Prefer moderate-paced days with kid-friendly activities, a day trip to Mount Fuji, and ample time for local food markets.\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+                  "if (pm.response.code === 201) pm.collectionVariables.set(\"customTourId\", pm.response.json().id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List my custom tour requests",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/custom-tours/my",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{guest}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get custom tour request",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/custom-tours/{{customTourId}}",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{guest}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Update custom tour request",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/api/custom-tours/{{customTourId}}",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{guest}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Family Tokyo & Kyoto Adventure\",\n  \"destinationId\": \"a2000000-0000-0000-0000-000000000002\",\n  \"categoryId\": \"a1000000-0000-0000-0000-000000000001\",\n  \"startDate\": \"2027-05-02T00:00:00Z\",\n  \"endDate\": \"2027-05-10T00:00:00Z\",\n  \"participantCount\": 4,\n  \"estimatedBudget\": 7200,\n  \"itineraryNotes\": \"Moderate-paced days with kid-friendly activities, a day trip to Mount Fuji, two days in Kyoto, and time for local food markets.\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Submit custom tour request",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/custom-tours/{{customTourId}}/submit",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{guest}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Book tour",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/tour-bookings",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{guest}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"tourId\": \"{{tourId}}\",\n  \"numberOfParticipants\": 2,\n  \"specialRequests\": \"Vegetarian meals and a room with two single beds.\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List my tour bookings",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/tour-bookings/my",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{guest}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Delete tour",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/api/tours/{{tourId}}",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400 when confirmed booking exists\", () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
         }
       ]
     }

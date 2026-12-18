@@ -11,6 +11,10 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<TransportBooking> TransportBookings => Set<TransportBooking>();
     public DbSet<Tour> Tours => Set<Tour>();
     public DbSet<TourBooking> TourBookings => Set<TourBooking>();
+    public DbSet<TourCategory> TourCategories => Set<TourCategory>();
+    public DbSet<TourDestination> TourDestinations => Set<TourDestination>();
+    public DbSet<TourItineraryItem> TourItineraryItems => Set<TourItineraryItem>();
+    public DbSet<CustomTourRequest> CustomTourRequests => Set<CustomTourRequest>();
     public DbSet<TravelRequest> TravelRequests => Set<TravelRequest>();
     public DbSet<TravelProposal> TravelProposals => Set<TravelProposal>();
     public DbSet<TravelGroup> TravelGroups => Set<TravelGroup>();
@@ -22,7 +26,6 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
         m.Entity<User>().HasIndex(x => x.Email).IsUnique();
         m.Entity<TravelPreference>().HasIndex(x => x.UserId).IsUnique();
         m.Entity<TransportBooking>().HasIndex(x => new { x.ScheduleId, x.Seat }).IsUnique();
-        m.Entity<TourBooking>().HasIndex(x => new { x.TourId, x.UserId }).IsUnique();
         m.Entity<TravelProposal>().HasIndex(x => new { x.TravelRequestId, x.UserId }).IsUnique();
         m.Entity<TravelRequest>().Property(x => x.Budget).HasPrecision(18, 2);
         m.Entity<TravelRequest>().Property(x => x.Status).HasDefaultValue("Open");
@@ -32,9 +35,6 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
         m.Entity<Schedule>().HasOne<User>().WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Restrict);
         m.Entity<TransportBooking>().HasOne<User>().WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Restrict);
         m.Entity<TransportBooking>().HasOne<Schedule>().WithMany().HasForeignKey(x => x.ScheduleId).OnDelete(DeleteBehavior.Restrict);
-        m.Entity<Tour>().HasOne<User>().WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Restrict);
-        m.Entity<TourBooking>().HasOne<User>().WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Restrict);
-        m.Entity<TourBooking>().HasOne<Tour>().WithMany().HasForeignKey(x => x.TourId).OnDelete(DeleteBehavior.Restrict);
         m.Entity<TravelRequest>().HasOne<User>().WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Restrict);
         m.Entity<TravelProposal>().HasOne<User>().WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Restrict);
         m.Entity<TravelProposal>().HasOne<TravelRequest>().WithMany().HasForeignKey(x => x.TravelRequestId).OnDelete(DeleteBehavior.Restrict);
@@ -42,5 +42,6 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
         m.Entity<TravelGroup>().HasOne<User>().WithMany().HasForeignKey(x => x.OwnerId).OnDelete(DeleteBehavior.Restrict);
         m.Entity<TravelGroupMember>().HasOne<TravelGroup>().WithMany().HasForeignKey(x => x.TravelGroupId).OnDelete(DeleteBehavior.Restrict);
         m.Entity<TravelGroupMember>().HasOne<User>().WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Restrict);
+        m.ApplyConfigurationsFromAssembly(typeof(AppDbContext).Assembly);
     }
 }

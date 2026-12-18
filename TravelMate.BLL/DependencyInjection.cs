@@ -14,7 +14,6 @@ public static class DependencyInjection
         services.AddScoped<IPasswordHasher<User>, PasswordHasher<User>>();
         services.AddScoped<IUserService, UserService>();
         services.AddScoped<ITransportService, TransportService>();
-        services.AddScoped<ITourService, TourService>();
         services.AddScoped<ICompanionService, CompanionService>();
         return services;
     }

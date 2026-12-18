@@ -8,6 +8,7 @@ using TravelMate;
 var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddControllers();
 builder.Services.AddBusinessLogic(builder.Configuration.GetConnectionString("DefaultConnection")!);
+builder.Services.AddTourModule();
 var secret = builder.Configuration["Jwt:Key"] ?? throw new InvalidOperationException("Run the setup commands in README.md first.");
 var key = new SymmetricSecurityKey(Convert.FromBase64String(secret));
 if (key.KeySize < 256) throw new InvalidOperationException("Use a 32-byte or longer key.");
@@ -57,6 +58,13 @@ if (app.Environment.IsDevelopment() && builder.Configuration["SeedDemo"] == "tru
     var repo = scope.ServiceProvider.GetRequiredService<IRepository<TravelMate.DAL.Model.User>>();
     var item = await repo.Get(x => x.Id == user.Id);
     item!.Role = "Operator";
+    await repo.Save();
+    var adminAccount = new TravelMate.BLL.DTOs.Credentials("admin@example.test", password);
+    try { await service.Register(adminAccount); }
+    catch (ConflictException) { }
+    var admin = await service.Login(adminAccount);
+    var adminItem = await repo.Get(x => x.Id == admin.Id);
+    adminItem!.Role = "Admin";
     await repo.Save();
     Console.WriteLine("Demo operator ready.");
     return;

@@ -8,8 +8,6 @@ public record ScheduleInput([Required, RegularExpression("Bus|Train")] string Mo
     [Required, MaxLength(100)] string Origin, [Required, MaxLength(100)] string Destination,
     DateOnly Date, [Range(1, 1000)] int Seats);
 public record SeatInput([Range(1, 1000)] int Seat);
-public record TourInput([Required, MaxLength(100)] string Destination, DateOnly Date,
-    [Range(1, 100)] int Capacity);
 public record RequestInput(
     [Required, MaxLength(100)] string Destination,
     DateOnly Date,

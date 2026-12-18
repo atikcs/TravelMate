@@ -1,10 +1,12 @@
-using TravelMate.BLL.DTOs;
+using TravelMate.BLL.DTOs.Tours;
+
 namespace TravelMate.BLL.Services;
 
 public interface ITourService
 {
-    Task<TourDto> Create(Guid actor, TourInput input);
-    Task<List<TourDto>> List();
-    Task<TourBookingDto> Book(Guid actor, Guid id);
-    Task<List<TourBookingDto>> Mine(Guid actor);
+    Task<List<TourDto>> List(TourFilterDto filter);
+    Task<TourDetailDto> GetById(Guid id);
+    Task<TourDetailDto> Create(Guid actor, CreateTourDto input);
+    Task<TourDetailDto> Update(Guid id, UpdateTourDto input);
+    Task<bool> Delete(Guid id);
 }
