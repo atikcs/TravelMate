@@ -1,15 +1,20 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using TravelMate.BLL.DTOs;
+using TravelMate.BLL.Security;
 using TravelMate.BLL.Services;
+using TravelMate.Extensions;
 
 namespace TravelMate.Controllers;
 
 [ApiController, Authorize, Route("api")]
 public class TourController(ITourService service) : ControllerBase
 {
-    private Guid Actor => Guid.Parse(User.FindFirst("sub")!.Value);
-    private string ActorRole => User.FindFirst("role")?.Value ?? "Traveler";
+    private Guid Actor => User.GetUserId();
+    private string ActorRole =>
+        User.IsInRole(AppRoles.Admin) ? AppRoles.Admin :
+        User.IsInRole(AppRoles.TransportOperator) ? AppRoles.TransportOperator :
+        User.FindFirst("role")?.Value ?? AppRoles.Traveler;
 
     [HttpGet("tours")]
     public async Task<IActionResult> List(
@@ -29,7 +34,7 @@ public class TourController(ITourService service) : ControllerBase
         return Ok(result);
     }
 
-    [Authorize(Roles = "Operator,Admin")]
+    [Authorize(Roles = $"{AppRoles.TransportOperator},{AppRoles.Admin}")]
     [HttpPost("tours")]
     public async Task<IActionResult> Create(TourInput input)
     {
@@ -37,7 +42,7 @@ public class TourController(ITourService service) : ControllerBase
         return Ok(result);
     }
 
-    [Authorize(Roles = "Operator,Admin")]
+    [Authorize(Roles = $"{AppRoles.TransportOperator},{AppRoles.Admin}")]
     [HttpPut("tours/{id:guid}")]
     public async Task<IActionResult> Update(Guid id, TourInput input)
     {
@@ -45,7 +50,7 @@ public class TourController(ITourService service) : ControllerBase
         return Ok(result);
     }
 
-    [Authorize(Roles = "Operator,Admin")]
+    [Authorize(Roles = $"{AppRoles.TransportOperator},{AppRoles.Admin}")]
     [HttpDelete("tours/{id:guid}")]
     public async Task<IActionResult> Delete(Guid id)
     {
@@ -60,7 +65,7 @@ public class TourController(ITourService service) : ControllerBase
         return Ok(result);
     }
 
-    [Authorize(Roles = "Operator,Admin")]
+    [Authorize(Roles = $"{AppRoles.TransportOperator},{AppRoles.Admin}")]
     [HttpPost("tours/{id:guid}/itinerary")]
     public async Task<IActionResult> AddItineraryItem(Guid id, ItineraryItemInput input)
     {
@@ -68,7 +73,7 @@ public class TourController(ITourService service) : ControllerBase
         return Ok(result);
     }
 
-    [Authorize(Roles = "Operator,Admin")]
+    [Authorize(Roles = $"{AppRoles.TransportOperator},{AppRoles.Admin}")]
     [HttpPut("itinerary-items/{id:guid}")]
     public async Task<IActionResult> UpdateItineraryItem(Guid id, ItineraryItemInput input)
     {

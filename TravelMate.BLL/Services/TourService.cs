@@ -1,5 +1,6 @@
 using TravelMate.BLL.DTOs;
 using TravelMate.BLL.Mapping;
+using TravelMate.BLL.Security;
 using TravelMate.DAL.Model;
 using TravelMate.DAL.Repositories;
 using static TravelMate.BLL.Services.Rules;
@@ -197,7 +198,7 @@ public class TourService(
     public async Task<CustomTourRequestDto> GetCustomTour(Guid actor, string role, Guid id)
     {
         var item = await customTours.Get(x => x.Id == id) ?? throw Missing();
-        if (role is not ("Admin" or "Operator") && item.UserId != actor)
+        if (role is not (AppRoles.Admin or AppRoles.TransportOperator or "Operator") && item.UserId != actor)
             throw new ServiceError(403, "Owner or Admin only");
         return item.ToDto();
     }

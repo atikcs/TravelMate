@@ -1,6 +1,33 @@
 namespace TravelMate.BLL.DTOs;
-public record UserDto(Guid Id, string Email, string Role);
-public record TravelPreferenceDto(Guid Id, Guid UserId, string Destination);
+
+// Member 1 — Auth & User Management
+public record UserProfileDto(
+    Guid Id,
+    string FullName,
+    string Email,
+    string? PhoneNumber,
+    string? ProfileImageUrl,
+    bool IsActive,
+    List<string> Roles,
+    DateTime CreatedAt);
+public record AuthResponse(
+    string AccessToken,
+    DateTime ExpiresAt,
+    string RefreshToken,
+    UserProfileDto User);
+public record ForgotPasswordResult(string Message, string? ResetToken, DateTime? ExpiresAt);
+public record MessageResponse(string Message);
+public record TravelPreferenceDto(
+    Guid Id,
+    Guid UserId,
+    string? PreferredSeatType,
+    string? PreferredBusType,
+    string? BudgetRange,
+    string? TravelStyle,
+    string? PreferredDepartureTime,
+    bool ReceivePromotions,
+    DateTime UpdatedAt,
+    string Destination);
 
 // Member 2 — Bus & Train Ticket Booking
 public record TransportDto(

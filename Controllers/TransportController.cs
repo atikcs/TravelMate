@@ -1,15 +1,20 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using TravelMate.BLL.DTOs;
+using TravelMate.BLL.Security;
 using TravelMate.BLL.Services;
+using TravelMate.Extensions;
 
 namespace TravelMate.Controllers;
 
 [ApiController, Authorize, Route("api")]
 public class TransportController(ITransportService service) : ControllerBase
 {
-    private Guid Actor => Guid.Parse(User.FindFirst("sub")!.Value);
-    private string ActorRole => User.FindFirst("role")?.Value ?? "Traveler";
+    private Guid Actor => User.GetUserId();
+    private string ActorRole =>
+        User.IsInRole(AppRoles.Admin) ? AppRoles.Admin :
+        User.IsInRole(AppRoles.TransportOperator) ? AppRoles.TransportOperator :
+        User.FindFirst("role")?.Value ?? AppRoles.Traveler;
 
     [HttpGet("transports")]
     public async Task<IActionResult> ListTransports([FromQuery] string? mode = null, [FromQuery] bool activeOnly = false)
@@ -25,7 +30,7 @@ public class TransportController(ITransportService service) : ControllerBase
         return Ok(result);
     }
 
-    [Authorize(Roles = "Operator,Admin")]
+    [Authorize(Roles = $"{AppRoles.TransportOperator},{AppRoles.Admin}")]
     [HttpPost("transports")]
     public async Task<IActionResult> CreateTransport(TransportInput input)
     {
@@ -33,7 +38,7 @@ public class TransportController(ITransportService service) : ControllerBase
         return Ok(result);
     }
 
-    [Authorize(Roles = "Operator,Admin")]
+    [Authorize(Roles = $"{AppRoles.TransportOperator},{AppRoles.Admin}")]
     [HttpPut("transports/{id:guid}")]
     public async Task<IActionResult> UpdateTransport(Guid id, TransportInput input)
     {
@@ -48,7 +53,7 @@ public class TransportController(ITransportService service) : ControllerBase
         return Ok(result);
     }
 
-    [Authorize(Roles = "Operator,Admin")]
+    [Authorize(Roles = $"{AppRoles.TransportOperator},{AppRoles.Admin}")]
     [HttpPost("routes")]
     public async Task<IActionResult> CreateRoute(RouteInput input)
     {
@@ -67,7 +72,7 @@ public class TransportController(ITransportService service) : ControllerBase
         return Ok(result);
     }
 
-    [Authorize(Roles = "Operator,Admin")]
+    [Authorize(Roles = $"{AppRoles.TransportOperator},{AppRoles.Admin}")]
     [HttpPost("schedules")]
     public async Task<IActionResult> Publish(ScheduleInput input)
     {

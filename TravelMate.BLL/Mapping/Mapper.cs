@@ -4,10 +4,12 @@ namespace TravelMate.BLL.Mapping;
 
 public static class Mapper
 {
-    public static UserDto ToDto(this User x) =>
-        new(x.Id, x.Email, x.Role);
+    // Member 1
+    public static UserProfileDto ToProfile(this User x, List<string> roles) =>
+        new(x.Id, x.FullName, x.Email, x.PhoneNumber, x.ProfileImageUrl, x.IsActive, roles, x.CreatedAt);
     public static TravelPreferenceDto ToDto(this TravelPreference x) =>
-        new(x.Id, x.UserId, x.Destination);
+        new(x.Id, x.UserId, x.PreferredSeatType, x.PreferredBusType, x.BudgetRange,
+            x.TravelStyle, x.PreferredDepartureTime, x.ReceivePromotions, x.UpdatedAt, x.Destination);
 
     // Member 2
     public static TransportDto ToDto(this Transport x, string operatorName = "") =>
@@ -45,6 +47,4 @@ public static class Mapper
             x.EndDate, x.Budget, x.Description, x.Status, travelGroupId, x.CreatedAt);
     public static TravelProposalDto ToDto(this TravelProposal x, Guid? travelGroupId = null) =>
         new(x.Id, x.UserId, x.TravelRequestId, x.Message, x.Status, x.CreatedAt, x.RespondedAt, travelGroupId);
-    public static User ToModel(this Credentials dto) =>
-        new() { Email = dto.Email.Trim().ToLowerInvariant() };
 }

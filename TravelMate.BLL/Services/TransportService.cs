@@ -1,6 +1,7 @@
 using System.Text;
 using TravelMate.BLL.DTOs;
 using TravelMate.BLL.Mapping;
+using TravelMate.BLL.Security;
 using TravelMate.DAL.Model;
 using TravelMate.DAL.Repositories;
 using static TravelMate.BLL.Services.Rules;
@@ -400,7 +401,7 @@ public class TransportService(
     public async Task<TransportBookingDto> GetBooking(Guid actor, string role, Guid id)
     {
         var booking = await bookings.Get(x => x.Id == id) ?? throw Missing();
-        if (role is not ("Admin" or "Operator") && booking.UserId != actor)
+        if (role is not (AppRoles.Admin or AppRoles.TransportOperator or "Operator") && booking.UserId != actor)
             throw new ServiceError(403, "Owner or Admin only");
 
         return (await HydrateBookingDtosAsync([booking]))[0];
@@ -409,7 +410,7 @@ public class TransportService(
     public async Task<TransportBookingDto> CancelBooking(Guid actor, string role, Guid id)
     {
         var booking = await bookings.Get(x => x.Id == id) ?? throw Missing();
-        if (role is not ("Admin" or "Operator") && booking.UserId != actor)
+        if (role is not (AppRoles.Admin or AppRoles.TransportOperator or "Operator") && booking.UserId != actor)
             throw new ServiceError(403, "Owner or Admin only");
         if (booking.Status is "Cancelled" or "Expired")
             throw new ServiceError(409, "Booking is already cancelled");
@@ -446,7 +447,7 @@ public class TransportService(
     public async Task<TicketDto> GetTicket(Guid actor, string role, Guid id)
     {
         var ticket = await tickets.Get(x => x.Id == id || x.TransportBookingId == id) ?? throw Missing();
-        if (role is not ("Admin" or "Operator") && ticket.UserId != actor)
+        if (role is not (AppRoles.Admin or AppRoles.TransportOperator or "Operator") && ticket.UserId != actor)
             throw new ServiceError(403, "Owner or Admin only");
         return ticket.ToDto();
     }
