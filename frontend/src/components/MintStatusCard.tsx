@@ -9,6 +9,8 @@ interface MintStatusCardProps {
   actionLabel: string;
   actionHref?: string;
   onAction?: () => void;
+  secondaryActionLabel?: string;
+  secondaryActionHref?: string;
 }
 
 export function MintStatusCard({
@@ -18,9 +20,13 @@ export function MintStatusCard({
   actionLabel,
   actionHref,
   onAction,
+  secondaryActionLabel,
+  secondaryActionHref,
 }: MintStatusCardProps) {
   const buttonClasses =
-    "mt-[26px] inline-flex items-center justify-center h-[48px] px-[23px] rounded-[12px] bg-[#00765f] hover:bg-[#00624f] text-white font-bold text-[15.36px] leading-[18.4px] tracking-[-0.18px] whitespace-nowrap transition-colors cursor-pointer";
+    "inline-flex items-center justify-center h-[48px] px-[23px] rounded-[12px] bg-[#00765f] hover:bg-[#00624f] text-white font-bold text-[15.36px] leading-[18.4px] tracking-[-0.18px] whitespace-nowrap transition-colors cursor-pointer";
+  const secondaryButtonClasses =
+    "inline-flex items-center justify-center h-[48px] px-[23px] rounded-[12px] bg-white hover:bg-[#e4f5ed] text-[#00765f] border border-[#dce7e4] font-bold text-[15.36px] leading-[18.4px] tracking-[-0.18px] whitespace-nowrap transition-colors cursor-pointer";
 
   return (
     <div className="min-h-screen bg-white">
@@ -40,15 +46,23 @@ export function MintStatusCard({
             {description}
           </p>
 
-          {actionHref ? (
-            <Link href={actionHref} className={buttonClasses}>
-              {actionLabel}
-            </Link>
-          ) : (
-            <button type="button" onClick={onAction} className={buttonClasses}>
-              {actionLabel}
-            </button>
-          )}
+          <div className="mt-[26px] flex flex-wrap items-center gap-[12px]">
+            {actionHref ? (
+              <Link href={actionHref} className={buttonClasses}>
+                {actionLabel}
+              </Link>
+            ) : (
+              <button type="button" onClick={onAction} className={buttonClasses}>
+                {actionLabel}
+              </button>
+            )}
+
+            {secondaryActionLabel && secondaryActionHref && (
+              <Link href={secondaryActionHref} className={secondaryButtonClasses}>
+                {secondaryActionLabel}
+              </Link>
+            )}
+          </div>
         </section>
       </main>
     </div>

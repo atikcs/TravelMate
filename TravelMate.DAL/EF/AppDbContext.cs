@@ -35,6 +35,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<TravelProposal> TravelProposals => Set<TravelProposal>();
     public DbSet<TravelGroup> TravelGroups => Set<TravelGroup>();
     public DbSet<TravelGroupMember> TravelGroupMembers => Set<TravelGroupMember>();
+    public DbSet<TravelGroupMessage> TravelGroupMessages => Set<TravelGroupMessage>();
 
     protected override void OnModelCreating(ModelBuilder m)
     {
@@ -173,5 +174,10 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
         m.Entity<TravelGroup>().HasOne<User>().WithMany().HasForeignKey(x => x.OwnerId).OnDelete(DeleteBehavior.Restrict);
         m.Entity<TravelGroupMember>().HasOne<TravelGroup>().WithMany().HasForeignKey(x => x.TravelGroupId).OnDelete(DeleteBehavior.Restrict);
         m.Entity<TravelGroupMember>().HasOne<User>().WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Restrict);
+
+        m.Entity<TravelGroupMessage>().Property(x => x.Content).IsRequired().HasMaxLength(1000);
+        m.Entity<TravelGroupMessage>().HasIndex(x => new { x.TravelGroupId, x.CreatedAt });
+        m.Entity<TravelGroupMessage>().HasOne<TravelGroup>().WithMany().HasForeignKey(x => x.TravelGroupId).OnDelete(DeleteBehavior.Restrict);
+        m.Entity<TravelGroupMessage>().HasOne<User>().WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Restrict);
     }
 }

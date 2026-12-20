@@ -74,11 +74,13 @@ export default function MyTripsPage() {
   }, [hydrated, isAuthenticated, user?.id]);
 
   const loading =
-    !hydrated || (isAuthenticated && Boolean(user?.id) && data?.userId !== user?.id);
+    !hydrated ||
+    (isAuthenticated && Boolean(user?.id) && data?.userId !== user?.id);
   const bookings = data?.userId === user?.id ? data?.bookings ?? [] : [];
   const proposals = data?.userId === user?.id ? data?.proposals ?? [] : [];
   const hostedTrips = data?.userId === user?.id ? data?.hostedTrips ?? [] : [];
-  const pendingInbox = data?.userId === user?.id ? data?.pendingInbox ?? [] : [];
+  const pendingInbox =
+    data?.userId === user?.id ? data?.pendingInbox ?? [] : [];
   const error = data?.userId === user?.id ? data?.error ?? null : null;
 
   const handleSignOut = async () => {
@@ -171,32 +173,57 @@ export default function MyTripsPage() {
                 })}
 
                 {proposals.map((prop) => (
-                  <p
+                  <div
                     key={prop.id}
-                    className="font-normal text-[16px] md:text-[18.24px] leading-[26px] md:leading-[29.5px] tracking-[-0.18px] text-[#526968]"
+                    className="flex flex-wrap items-center justify-between gap-3"
                   >
-                    {prop.tripDestination || "Group trip"} •{" "}
-                    {prop.status === "Pending"
-                      ? "Request pending"
-                      : prop.status}
-                  </p>
+                    <p className="font-normal text-[16px] md:text-[18.24px] leading-[26px] md:leading-[29.5px] tracking-[-0.18px] text-[#526968]">
+                      {prop.tripDestination || "Group trip"} •{" "}
+                      {prop.status === "Pending"
+                        ? "Request pending"
+                        : prop.status === "Rejected"
+                          ? "Request declined"
+                          : prop.status}
+                    </p>
+                    {prop.status === "Accepted" && prop.travelGroupId && (
+                      <Link
+                        href={`/chat?group=${prop.travelGroupId}`}
+                        className="inline-flex items-center justify-center h-[38px] px-[16px] rounded-[10px] bg-[#00765f] hover:bg-[#00624f] text-white font-bold text-[13.5px] whitespace-nowrap transition-colors"
+                      >
+                        Open group chat →
+                      </Link>
+                    )}
+                  </div>
                 ))}
               </div>
 
               {hostedTrips.length > 0 && (
                 <div className="mt-[28px] flex flex-col gap-[24px]">
                   {hostedTrips.map((trip) => (
-                    <div key={trip.id}>
-                      <h2 className="font-bold text-[20px] md:text-[23.04px] leading-[27.6px] tracking-[-0.88px] text-[#102e2e]">
-                        Hosting · {trip.destination}
-                      </h2>
-                      <p className="mt-[12px] font-normal text-[16px] md:text-[18.24px] leading-[26px] md:leading-[29.5px] tracking-[-0.18px] text-[#526968]">
-                        {trip.date} • {trip.members} of {trip.maxMembers}{" "}
-                        travelers
-                        {trip.budget
-                          ? ` • BDT ${Math.round(trip.budget)} each`
-                          : ""}
-                      </p>
+                    <div
+                      key={trip.id}
+                      className="flex flex-wrap items-start justify-between gap-4"
+                    >
+                      <div>
+                        <h2 className="font-bold text-[20px] md:text-[23.04px] leading-[27.6px] tracking-[-0.88px] text-[#102e2e]">
+                          Hosting · {trip.destination}
+                        </h2>
+                        <p className="mt-[10px] font-normal text-[16px] md:text-[18.24px] leading-[26px] md:leading-[29.5px] tracking-[-0.18px] text-[#526968]">
+                          {trip.date} • {trip.members} of {trip.maxMembers}{" "}
+                          travelers
+                          {trip.budget
+                            ? ` • BDT ${Math.round(trip.budget)} each`
+                            : ""}
+                        </p>
+                      </div>
+                      {trip.travelGroupId && (
+                        <Link
+                          href={`/chat?group=${trip.travelGroupId}`}
+                          className="inline-flex items-center justify-center h-[42px] px-[18px] rounded-[12px] bg-white hover:bg-[#e4f5ed] text-[#00765f] border border-[#dce7e4] font-bold text-[14px] whitespace-nowrap transition-colors"
+                        >
+                          Group chat →
+                        </Link>
+                      )}
                     </div>
                   ))}
                 </div>

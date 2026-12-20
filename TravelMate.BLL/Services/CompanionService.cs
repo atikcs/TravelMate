@@ -11,6 +11,7 @@ public class CompanionService(
     IRepository<TravelProposal> proposals,
     IRepository<TravelGroup> groups,
     IRepository<TravelGroupMember> groupMembers,
+    IRepository<TravelGroupMessage> groupMessages,
     IRepository<TravelPreference> prefs,
     IRepository<User> users) : ICompanionService
 {
@@ -128,6 +129,8 @@ public class CompanionService(
         var group = await groups.Get(x => x.TravelRequestId == id);
         if (group != null)
         {
+            var chatMessages = await groupMessages.ListTracked(x => x.TravelGroupId == group.Id);
+            groupMessages.RemoveRange(chatMessages);
             var members = await groupMembers.ListTracked(x => x.TravelGroupId == group.Id);
             groupMembers.RemoveRange(members);
             groups.Remove(group);
@@ -381,6 +384,67 @@ public class CompanionService(
             ?? throw new ServiceError(404, "Member not found");
 
         await RemoveMemberAndSyncAsync(group, membership, "Removed");
+    }
+
+    public async Task<List<TravelGroupMessageDto>> GetMessages(Guid actor, Guid id, DateTime? after = null)
+    {
+        var group = await ResolveGroupAsync(id);
+        await EnsureMemberAsync(group.Id, actor);
+
+        var items = after.HasValue
+            ? await groupMessages.List(x => x.TravelGroupId == group.Id && x.CreatedAt > after.Value)
+            : await groupMessages.List(x => x.TravelGroupId == group.Id);
+
+        var ordered = items.OrderBy(x => x.CreatedAt).ToList();
+        if (!after.HasValue && ordered.Count > 200)
+            ordered = ordered.Skip(ordered.Count - 200).ToList();
+
+        return await BuildMessageDtosAsync(ordered);
+    }
+
+    public async Task<TravelGroupMessageDto> SendMessage(Guid actor, Guid id, ChatMessageInput input)
+    {
+        var group = await ResolveGroupAsync(id);
+        await EnsureMemberAsync(group.Id, actor);
+
+        var content = input.Content.Trim();
+        if (string.IsNullOrWhiteSpace(content))
+            throw new ServiceError(400, "Message cannot be empty");
+
+        var message = new TravelGroupMessage
+        {
+            TravelGroupId = group.Id,
+            UserId = actor,
+            Content = content
+        };
+        groupMessages.Add(message);
+        await groupMessages.Save();
+
+        return (await BuildMessageDtosAsync([message]))[0];
+    }
+
+    private async Task EnsureMemberAsync(Guid groupId, Guid actor)
+    {
+        var membership = await groupMembers.Get(x => x.TravelGroupId == groupId && x.UserId == actor);
+        if (membership == null) throw new ServiceError(403, "Group members only");
+    }
+
+    private async Task<List<TravelGroupMessageDto>> BuildMessageDtosAsync(List<TravelGroupMessage> items)
+    {
+        if (items.Count == 0) return [];
+        var userIds = items.Select(x => x.UserId).Distinct().ToHashSet();
+        var userList = await users.List(x => userIds.Contains(x.Id));
+        var nameMap = userList.ToDictionary(x => x.Id, x => x.FullName);
+
+        return items
+            .Select(x => new TravelGroupMessageDto(
+                x.Id,
+                x.TravelGroupId,
+                x.UserId,
+                nameMap.GetValueOrDefault(x.UserId, "Traveler"),
+                x.Content,
+                x.CreatedAt))
+            .ToList();
     }
 
     private static (string Destination, string Description) ValidateRequestInput(RequestInput input)

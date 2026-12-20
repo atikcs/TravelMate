@@ -127,6 +127,36 @@ export interface TravelProposalDto {
   tripDestination: string;
 }
 
+export interface TravelGroupMemberDto {
+  id: string;
+  travelGroupId: string;
+  userId: string;
+  email: string;
+  role: string;
+  joinedAt: string;
+}
+
+export interface TravelGroupDto {
+  id: string;
+  travelRequestId: string;
+  ownerId: string;
+  destination: string;
+  date: string;
+  maxMembers: number;
+  memberCount: number;
+  createdAt: string;
+  members: TravelGroupMemberDto[];
+}
+
+export interface TravelGroupMessageDto {
+  id: string;
+  travelGroupId: string;
+  userId: string;
+  senderName: string;
+  content: string;
+  createdAt: string;
+}
+
 export interface StoredAuth {
   accessToken: string;
   refreshToken: string;
@@ -294,6 +324,9 @@ export function getApiErrorMessage(err: unknown, fallback = "Something went wron
     if (data?.title) return data.title;
     if (err.code === "ERR_NETWORK") {
       return `Cannot reach the TravelMate API at ${API_BASE_URL || window.location.origin}. Make sure the .NET backend is running.`;
+    }
+    if (err.response?.status === 429) {
+      return "You're sending messages too fast. Please wait a moment and try again.";
     }
     return err.message || fallback;
   }
@@ -473,5 +506,47 @@ export const companionApi = {
       `/api/proposals/${proposalId}/reject`
     );
     return data;
+  },
+  async getGroup(groupId: string): Promise<TravelGroupDto> {
+    const { data } = await api.get<TravelGroupDto>(
+      `/api/travel-groups/${groupId}`
+    );
+    return data;
+  },
+  async getGroupMessages(
+    groupId: string,
+    after?: string
+  ): Promise<TravelGroupMessageDto[]> {
+    const { data } = await api.get<TravelGroupMessageDto[]>(
+      `/api/travel-groups/${groupId}/messages`,
+      { params: after ? { after } : undefined }
+    );
+    return data;
+  },
+  async sendGroupMessage(
+    groupId: string,
+    content: string
+  ): Promise<TravelGroupMessageDto> {
+    const { data } = await api.post<TravelGroupMessageDto>(
+      `/api/travel-groups/${groupId}/messages`,
+      { content }
+    );
+    return data;
+  },
+};
+
+export interface ChatbotTurn {
+  role: "user" | "assistant";
+  content: string;
+}
+
+export const chatbotApi = {
+  async ask(messages: ChatbotTurn[]): Promise<string> {
+    const { data } = await api.post<{ reply: string }>(
+      "/api/chatbot/ask",
+      { messages },
+      { timeout: 60000 }
+    );
+    return data.reply;
   },
 };

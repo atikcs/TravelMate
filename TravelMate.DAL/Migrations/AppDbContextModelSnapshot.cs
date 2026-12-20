@@ -874,6 +874,35 @@ namespace TravelMate.DAL.Migrations
                     b.ToTable("TravelGroupMembers");
                 });
 
+            modelBuilder.Entity("TravelMate.DAL.Model.TravelGroupMessage", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Content")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid>("TravelGroupId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId");
+
+                    b.HasIndex("TravelGroupId", "CreatedAt");
+
+                    b.ToTable("TravelGroupMessages");
+                });
+
             modelBuilder.Entity("TravelMate.DAL.Model.TravelPreference", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1304,6 +1333,21 @@ namespace TravelMate.DAL.Migrations
                 });
 
             modelBuilder.Entity("TravelMate.DAL.Model.TravelGroupMember", b =>
+                {
+                    b.HasOne("TravelMate.DAL.Model.TravelGroup", null)
+                        .WithMany()
+                        .HasForeignKey("TravelGroupId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("TravelMate.DAL.Model.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("TravelMate.DAL.Model.TravelGroupMessage", b =>
                 {
                     b.HasOne("TravelMate.DAL.Model.TravelGroup", null)
                         .WithMany()

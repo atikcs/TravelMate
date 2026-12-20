@@ -25,7 +25,9 @@ function ReviewRequestContent() {
     proposal: TravelProposalDto | null;
     error: string | null;
   } | null>(null);
-  const [submitting, setSubmitting] = useState(false);
+  const [submitting, setSubmitting] = useState<"accept" | "reject" | null>(
+    null
+  );
   const [actionError, setActionError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -76,19 +78,39 @@ function ReviewRequestContent() {
 
   const handleAccept = async () => {
     if (!proposal) return;
-    setSubmitting(true);
+    setSubmitting("accept");
     setActionError(null);
     try {
-      await companionApi.acceptProposal(proposal.id);
+      const updated = await companionApi.acceptProposal(proposal.id);
       const query = new URLSearchParams({
         name: proposal.applicantName || "Traveler",
         destination: proposal.tripDestination || "your trip",
       });
+      if (updated.travelGroupId || proposal.travelGroupId) {
+        query.set(
+          "groupId",
+          updated.travelGroupId || proposal.travelGroupId || ""
+        );
+      }
       router.push(`/member-accepted?${query.toString()}`);
     } catch (err) {
       setActionError(getApiErrorMessage(err));
     } finally {
-      setSubmitting(false);
+      setSubmitting(null);
+    }
+  };
+
+  const handleReject = async () => {
+    if (!proposal) return;
+    setSubmitting("reject");
+    setActionError(null);
+    try {
+      await companionApi.rejectProposal(proposal.id);
+      router.push("/my-trips");
+    } catch (err) {
+      setActionError(getApiErrorMessage(err));
+    } finally {
+      setSubmitting(null);
     }
   };
 
@@ -156,14 +178,27 @@ function ReviewRequestContent() {
                 </div>
               )}
 
-              <button
-                type="button"
-                disabled={submitting}
-                onClick={handleAccept}
-                className="mt-[26px] inline-flex items-center justify-center h-[48px] px-[23px] rounded-[12px] bg-[#00765f] hover:bg-[#00624f] disabled:opacity-60 text-white font-bold text-[15.36px] leading-[18.4px] tracking-[-0.18px] whitespace-nowrap transition-colors cursor-pointer"
-              >
-                {submitting ? "Accepting..." : "Accept request"}
-              </button>
+              <div className="mt-[26px] flex flex-wrap items-center gap-[12px]">
+                <button
+                  type="button"
+                  disabled={submitting !== null}
+                  onClick={handleAccept}
+                  className="inline-flex items-center justify-center h-[48px] px-[23px] rounded-[12px] bg-[#00765f] hover:bg-[#00624f] disabled:opacity-60 text-white font-bold text-[15.36px] leading-[18.4px] tracking-[-0.18px] whitespace-nowrap transition-colors cursor-pointer"
+                >
+                  {submitting === "accept" ? "Accepting..." : "Accept request"}
+                </button>
+
+                <button
+                  type="button"
+                  disabled={submitting !== null}
+                  onClick={handleReject}
+                  className="inline-flex items-center justify-center h-[48px] px-[23px] rounded-[12px] border border-[#f2c6c6] bg-white hover:bg-[#fff5f5] disabled:opacity-60 text-[#9b2c2c] font-bold text-[15.36px] leading-[18.4px] tracking-[-0.18px] whitespace-nowrap transition-colors cursor-pointer"
+                >
+                  {submitting === "reject"
+                    ? "Deleting..."
+                    : "Delete request"}
+                </button>
+              </div>
             </>
           )}
         </section>
