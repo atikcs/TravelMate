@@ -217,3 +217,10 @@ public record TravelGroupDto(
     int MemberCount,
     DateTime CreatedAt,
     List<TravelGroupMemberDto> Members);
+public record TravelGroupMessageDto(
+    Guid Id,
+    Guid TravelGroupId,
+    Guid UserId,
+    string SenderName,
+    string Content,
+    DateTime CreatedAt);

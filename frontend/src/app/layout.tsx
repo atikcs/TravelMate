@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import localFont from "next/font/local";
 import "./globals.css";
 import { AuthProvider } from "@/context/AuthContext";
+import { DotNetAiWidget } from "@/components/DotNetAiWidget";
 
 const inter = localFont({
   src: "./fonts/InterVariable.woff2",
@@ -23,7 +24,10 @@ export default function RootLayout({
   return (
     <html lang="en" className={`${inter.variable} h-full`}>
       <body className="min-h-full bg-white text-[#102e2e] antialiased">
-        <AuthProvider>{children}</AuthProvider>
+        <AuthProvider>
+          {children}
+          <DotNetAiWidget />
+        </AuthProvider>
       </body>
     </html>
   );

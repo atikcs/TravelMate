@@ -21,4 +21,7 @@ public interface ICompanionService
     Task<List<TravelGroupMemberDto>> GetGroupMembers(Guid actor, Guid id);
     Task LeaveGroup(Guid actor, Guid id);
     Task RemoveGroupMember(Guid actor, Guid id, Guid userId);
+
+    Task<List<TravelGroupMessageDto>> GetMessages(Guid actor, Guid id, DateTime? after = null);
+    Task<TravelGroupMessageDto> SendMessage(Guid actor, Guid id, ChatMessageInput input);
 }

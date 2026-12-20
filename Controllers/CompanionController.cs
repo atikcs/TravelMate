@@ -135,4 +135,25 @@ public class CompanionController(ICompanionService service) : ControllerBase
         await service.RemoveGroupMember(Actor, id, userId);
         return Ok(new { removed = true, travelGroupId = id, userId });
     }
+
+    [HttpGet("travel-groups/{id:guid}/messages")]
+    public async Task<IActionResult> GetMessages(Guid id, [FromQuery] DateTime? after = null)
+    {
+        // Timestamps are stored and returned as UTC without a "Z", so an unspecified kind means UTC.
+        DateTime? afterUtc = after is null ? null : after.Value.Kind switch
+        {
+            DateTimeKind.Local => after.Value.ToUniversalTime(),
+            DateTimeKind.Utc => after.Value,
+            _ => DateTime.SpecifyKind(after.Value, DateTimeKind.Utc)
+        };
+        var result = await service.GetMessages(Actor, id, afterUtc);
+        return Ok(result);
+    }
+
+    [HttpPost("travel-groups/{id:guid}/messages")]
+    public async Task<IActionResult> SendMessage(Guid id, ChatMessageInput input)
+    {
+        var result = await service.SendMessage(Actor, id, input);
+        return Ok(result);
+    }
 }

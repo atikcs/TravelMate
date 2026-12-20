@@ -113,3 +113,4 @@ public record RequestInput(
     [MaxLength(1000)] string? Description = null);
 public record ProposalInput([Required, MaxLength(500)] string Message);
 public record DecisionInput([Required, RegularExpression("Accepted|Rejected")] string Status);
+public record ChatMessageInput([Required, StringLength(1000, MinimumLength = 1)] string Content);
