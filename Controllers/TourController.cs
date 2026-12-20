@@ -16,7 +16,7 @@ public class TourController(ITourService service) : ControllerBase
         User.IsInRole(AppRoles.TransportOperator) ? AppRoles.TransportOperator :
         User.FindFirst("role")?.Value ?? AppRoles.Traveler;
 
-    [HttpGet("tours")]
+    [AllowAnonymous, HttpGet("tours")]
     public async Task<IActionResult> List(
         [FromQuery] string? destination = null,
         [FromQuery] string? category = null,
@@ -27,7 +27,7 @@ public class TourController(ITourService service) : ControllerBase
         return Ok(result);
     }
 
-    [HttpGet("tours/{id:guid}")]
+    [AllowAnonymous, HttpGet("tours/{id:guid}")]
     public async Task<IActionResult> GetById(Guid id)
     {
         var result = await service.GetById(id);
@@ -58,7 +58,7 @@ public class TourController(ITourService service) : ControllerBase
         return Ok(new { deleted = true, id });
     }
 
-    [HttpGet("tours/{id:guid}/itinerary")]
+    [AllowAnonymous, HttpGet("tours/{id:guid}/itinerary")]
     public async Task<IActionResult> GetItinerary(Guid id)
     {
         var result = await service.GetItinerary(id);

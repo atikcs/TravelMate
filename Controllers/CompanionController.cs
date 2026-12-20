@@ -17,7 +17,7 @@ public class CompanionController(ICompanionService service) : ControllerBase
         return Ok(result);
     }
 
-    [HttpGet("travel-requests")]
+    [AllowAnonymous, HttpGet("travel-requests")]
     public async Task<IActionResult> List(
         [FromQuery] string? destination = null,
         [FromQuery] DateOnly? date = null,
@@ -27,7 +27,7 @@ public class CompanionController(ICompanionService service) : ControllerBase
         return Ok(result);
     }
 
-    [HttpGet("travel-requests/{id:guid}")]
+    [AllowAnonymous, HttpGet("travel-requests/{id:guid}")]
     public async Task<IActionResult> GetById(Guid id)
     {
         var result = await service.GetById(id);

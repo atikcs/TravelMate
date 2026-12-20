@@ -62,10 +62,14 @@ public class CompanionService(
         }
 
         var groupMap = await GetGroupMapByRequestIds(items.Select(x => x.Id));
+        var userIds = items.Select(x => x.UserId).Distinct().ToHashSet();
+        var userList = userIds.Count == 0 ? [] : await users.List(x => userIds.Contains(x.Id));
+        var nameMap = userList.ToDictionary(x => x.Id, x => x.FullName);
+
         return items
             .OrderBy(x => x.Date)
             .ThenByDescending(x => x.CreatedAt)
-            .Select(x => x.ToDto(groupMap.GetValueOrDefault(x.Id)))
+            .Select(x => x.ToDto(groupMap.GetValueOrDefault(x.Id), nameMap.GetValueOrDefault(x.UserId, "")))
             .ToList();
     }
 
@@ -73,17 +77,20 @@ public class CompanionService(
     {
         var item = await requests.Get(x => x.Id == id) ?? throw Missing();
         var group = await groups.Get(x => x.TravelRequestId == id);
-        return item.ToDto(group?.Id);
+        var host = await users.Get(x => x.Id == item.UserId);
+        return item.ToDto(group?.Id, host?.FullName ?? "");
     }
 
     public async Task<List<TravelRequestDto>> MyRequests(Guid actor)
     {
         var items = await requests.List(x => x.UserId == actor);
         var groupMap = await GetGroupMapByRequestIds(items.Select(x => x.Id));
+        var owner = await users.Get(x => x.Id == actor);
+        var hostName = owner?.FullName ?? "";
         return items
             .OrderBy(x => x.Date)
             .ThenByDescending(x => x.CreatedAt)
-            .Select(x => x.ToDto(groupMap.GetValueOrDefault(x.Id)))
+            .Select(x => x.ToDto(groupMap.GetValueOrDefault(x.Id), hostName))
             .ToList();
     }
 
@@ -268,19 +275,27 @@ public class CompanionService(
 
         var group = await groups.Get(x => x.TravelRequestId == id);
         var items = await proposals.List(x => x.TravelRequestId == id);
+        var userIds = items.Select(x => x.UserId).Distinct().ToHashSet();
+        var applicantList = userIds.Count == 0 ? [] : await users.List(x => userIds.Contains(x.Id));
+        var applicantMap = applicantList.ToDictionary(x => x.Id, x => x.FullName);
+
         return items
             .OrderByDescending(x => x.CreatedAt)
-            .Select(x => x.ToDto(group?.Id))
+            .Select(x => x.ToDto(group?.Id, applicantMap.GetValueOrDefault(x.UserId, ""), trip.Destination))
             .ToList();
     }
 
     public async Task<List<TravelProposalDto>> MyProposals(Guid actor)
     {
         var items = await proposals.List(x => x.UserId == actor);
-        var groupMap = await GetGroupMapByRequestIds(items.Select(x => x.TravelRequestId));
+        var requestIds = items.Select(x => x.TravelRequestId).Distinct().ToHashSet();
+        var groupMap = await GetGroupMapByRequestIds(requestIds);
+        var requestList = requestIds.Count == 0 ? [] : await requests.List(x => requestIds.Contains(x.Id));
+        var destMap = requestList.ToDictionary(x => x.Id, x => x.Destination);
+
         return items
             .OrderByDescending(x => x.CreatedAt)
-            .Select(x => x.ToDto(groupMap.GetValueOrDefault(x.TravelRequestId)))
+            .Select(x => x.ToDto(groupMap.GetValueOrDefault(x.TravelRequestId), "", destMap.GetValueOrDefault(x.TravelRequestId, "")))
             .ToList();
     }
 

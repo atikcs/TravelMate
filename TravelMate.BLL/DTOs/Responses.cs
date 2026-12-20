@@ -62,7 +62,8 @@ public record ScheduleDto(
     TimeOnly? DepartureTime = null,
     decimal Price = 0,
     string Status = "Scheduled",
-    int AvailableSeats = 0);
+    int AvailableSeats = 0,
+    string TransportName = "");
 public record SeatDto(
     Guid Id,
     Guid ScheduleId,
@@ -84,7 +85,12 @@ public record TransportBookingDto(
     Guid? TicketId = null,
     DateTime? ExpiresAt = null,
     DateTime CreatedAt = default,
-    DateTime? CancelledAt = null);
+    DateTime? CancelledAt = null,
+    string Origin = "",
+    string Destination = "",
+    DateOnly? TravelDate = null,
+    string Mode = "",
+    string TransportName = "");
 public record TicketDto(
     Guid Id,
     Guid TransportBookingId,
@@ -167,7 +173,8 @@ public record TravelRequestDto(
     string Description = "",
     string Status = "Open",
     Guid? TravelGroupId = null,
-    DateTime CreatedAt = default);
+    DateTime CreatedAt = default,
+    string HostName = "");
 public record TravelProposalDto(
     Guid Id,
     Guid UserId,
@@ -176,7 +183,9 @@ public record TravelProposalDto(
     string Status,
     DateTime CreatedAt = default,
     DateTime? RespondedAt = null,
-    Guid? TravelGroupId = null);
+    Guid? TravelGroupId = null,
+    string ApplicantName = "",
+    string TripDestination = "");
 public record TravelMatchDto(
     Guid Id,
     Guid UserId,

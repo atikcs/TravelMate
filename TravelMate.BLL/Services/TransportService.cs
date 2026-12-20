@@ -226,6 +226,9 @@ public class TransportService(
             items = items.Where(x => x.Mode.Equals(mode.Trim(), StringComparison.OrdinalIgnoreCase)).ToList();
 
         var scheduleIds = items.Select(x => x.Id).ToHashSet();
+        var transportIds = items.Where(x => x.TransportId.HasValue).Select(x => x.TransportId!.Value).Distinct().ToHashSet();
+        var transportList = transportIds.Count == 0 ? [] : await transports.List(x => transportIds.Contains(x.Id));
+        var transportMap = transportList.ToDictionary(x => x.Id, x => x.Name);
         var allSeats = scheduleIds.Count == 0 ? [] : await seats.List(x => scheduleIds.Contains(x.ScheduleId));
         var now = DateTime.UtcNow;
         var seatsBySchedule = allSeats.GroupBy(x => x.ScheduleId).ToDictionary(g => g.Key, g => g.ToList());
@@ -235,11 +238,14 @@ public class TransportService(
             .ThenBy(x => x.DepartureTime)
             .Select(s =>
             {
+                var transportName = s.TransportId.HasValue
+                    ? transportMap.GetValueOrDefault(s.TransportId.Value, s.Mode)
+                    : s.Mode;
                 if (!seatsBySchedule.TryGetValue(s.Id, out var scheduleSeats) || scheduleSeats.Count == 0)
-                    return s.ToDto(s.Seats);
+                    return s.ToDto(s.Seats, transportName);
 
                 var available = scheduleSeats.Count(seat => EffectiveSeatStatus(seat, now) == "Available");
-                return s.ToDto(available);
+                return s.ToDto(available, transportName);
             })
             .ToList();
     }
@@ -388,8 +394,13 @@ public class TransportService(
             ticketId = ticket.Id;
         }
 
+        var transportEntity = schedule.TransportId.HasValue
+            ? await transports.Get(x => x.Id == schedule.TransportId.Value)
+            : null;
+        var transportName = transportEntity?.Name ?? schedule.Mode;
+
         await bookings.Save();
-        return booking.ToDto(requestedNumbers, ticketId);
+        return booking.ToDto(requestedNumbers, ticketId, schedule.Origin, schedule.Destination, schedule.Date, schedule.Mode, transportName);
     }
 
     public async Task<List<TransportBookingDto>> Mine(Guid actor)
@@ -619,19 +630,37 @@ public class TransportService(
         if (items.Count == 0) return [];
 
         var ids = items.Select(x => x.Id).ToHashSet();
+        var scheduleIds = items.Select(x => x.ScheduleId).Distinct().ToHashSet();
         var seatRows = await bookingSeats.List(x => ids.Contains(x.TransportBookingId));
         var ticketRows = await tickets.List(x => ids.Contains(x.TransportBookingId));
+        var scheduleRows = await schedules.List(x => scheduleIds.Contains(x.Id));
+        var transportIds = scheduleRows.Where(x => x.TransportId.HasValue).Select(x => x.TransportId!.Value).Distinct().ToHashSet();
+        var transportRows = transportIds.Count == 0 ? [] : await transports.List(x => transportIds.Contains(x.Id));
 
         var seatsMap = seatRows
             .GroupBy(x => x.TransportBookingId)
             .ToDictionary(g => g.Key, g => g.Select(s => s.SeatNumber).OrderBy(n => n).ToList());
         var ticketMap = ticketRows.ToDictionary(x => x.TransportBookingId, x => x.Id);
+        var scheduleMap = scheduleRows.ToDictionary(x => x.Id);
+        var transportMap = transportRows.ToDictionary(x => x.Id, x => x.Name);
 
         return items
             .OrderByDescending(x => x.CreatedAt)
-            .Select(b => b.ToDto(
-                seatsMap.TryGetValue(b.Id, out var list) && list.Count > 0 ? list : [b.Seat],
-                ticketMap.TryGetValue(b.Id, out var tid) ? tid : null))
+            .Select(b =>
+            {
+                scheduleMap.TryGetValue(b.ScheduleId, out var s);
+                var tName = s?.TransportId.HasValue == true
+                    ? transportMap.GetValueOrDefault(s.TransportId.Value, s.Mode)
+                    : s?.Mode ?? "";
+                return b.ToDto(
+                    seatsMap.TryGetValue(b.Id, out var list) && list.Count > 0 ? list : [b.Seat],
+                    ticketMap.TryGetValue(b.Id, out var tid) ? tid : null,
+                    s?.Origin ?? "",
+                    s?.Destination ?? "",
+                    s?.Date,
+                    s?.Mode ?? "",
+                    tName);
+            })
             .ToList();
     }
 

@@ -16,14 +16,14 @@ public class TransportController(ITransportService service) : ControllerBase
         User.IsInRole(AppRoles.TransportOperator) ? AppRoles.TransportOperator :
         User.FindFirst("role")?.Value ?? AppRoles.Traveler;
 
-    [HttpGet("transports")]
+    [AllowAnonymous, HttpGet("transports")]
     public async Task<IActionResult> ListTransports([FromQuery] string? mode = null, [FromQuery] bool activeOnly = false)
     {
         var result = await service.ListTransports(mode, activeOnly);
         return Ok(result);
     }
 
-    [HttpGet("transports/{id:guid}")]
+    [AllowAnonymous, HttpGet("transports/{id:guid}")]
     public async Task<IActionResult> GetTransport(Guid id)
     {
         var result = await service.GetTransport(id);
@@ -46,7 +46,7 @@ public class TransportController(ITransportService service) : ControllerBase
         return Ok(result);
     }
 
-    [HttpGet("routes")]
+    [AllowAnonymous, HttpGet("routes")]
     public async Task<IActionResult> ListRoutes([FromQuery] string? origin = null, [FromQuery] string? destination = null)
     {
         var result = await service.ListRoutes(origin, destination);
@@ -61,7 +61,7 @@ public class TransportController(ITransportService service) : ControllerBase
         return Ok(result);
     }
 
-    [HttpGet("schedules")]
+    [AllowAnonymous, HttpGet("schedules")]
     public async Task<IActionResult> List(
         [FromQuery] string? origin = null,
         [FromQuery] string? destination = null,
@@ -80,7 +80,7 @@ public class TransportController(ITransportService service) : ControllerBase
         return Ok(result);
     }
 
-    [HttpGet("schedules/{id:guid}/seats")]
+    [AllowAnonymous, HttpGet("schedules/{id:guid}/seats")]
     public async Task<IActionResult> GetSeats(Guid id)
     {
         var result = await service.GetSeats(id);
